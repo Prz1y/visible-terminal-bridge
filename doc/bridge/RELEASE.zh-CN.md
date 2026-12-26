@@ -1,6 +1,6 @@
 # 安装与发布验收
 
-[English](RELEASE.md) · **简体中文** · [桥接器指南](README.zh-CN.md)
+[English](RELEASE.md) · **简体中文** · [0.5.0 更新说明](CHANGELOG.zh-CN.md#050) · [桥接器指南](README.zh-CN.md)
 
 下面从 `main` 分支构建 **VTB 0.5.0（协议 3）**。安装包包含 Broker、命令行工具、会话管理器和 MCP 适配器。
 

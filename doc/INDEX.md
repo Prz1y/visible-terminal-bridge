@@ -1,6 +1,6 @@
 # VTB documentation
 
-**English** · [简体中文](INDEX.zh-CN.md) · [Project home](../README.md) · [Installation and upgrades](bridge/RELEASE.md)
+**English** · [简体中文](INDEX.zh-CN.md) · [What’s new in 0.5.0](bridge/CHANGELOG.md#050) · [Project home](../README.md) · [Installation and upgrades](bridge/RELEASE.md)
 
 These guides cover **VTB 0.5.0 · Protocol 3**. For an older installation, follow the [upgrade steps](bridge/RELEASE.md#upgrading-to-050) before reconnecting clients.
 

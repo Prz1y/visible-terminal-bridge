@@ -1,6 +1,6 @@
 # VTB 终端操作指南
 
-[English](README.md) · **简体中文** · [项目首页](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/README.zh-CN.md) · [Codex 接入](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/codex/README.zh-CN.md) · [Antigravity 接入](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/antigravity/README.zh-CN.md) · [接入其他 Agent](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/AGENT-INTEGRATION.zh-CN.md) · [工作原理](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/HOW-IT-WORKS.zh-CN.md)
+[English](README.md) · **简体中文** · [0.5.0 更新说明](CHANGELOG.zh-CN.md#050) · [项目首页](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/README.zh-CN.md) · [Codex 接入](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/codex/README.zh-CN.md) · [Antigravity 接入](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/antigravity/README.zh-CN.md) · [接入其他 Agent](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/AGENT-INTEGRATION.zh-CN.md) · [工作原理](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/HOW-IT-WORKS.zh-CN.md)
 
 关掉 VTB 窗口后，SSH 客户端仍在原来的**会话**里运行。你可以稍后再接回去，也可以同时开几个窗口或标签页。每个窗口或标签页都是这个会话的一个**视图**。
 

@@ -1,6 +1,6 @@
 # Visible Terminal Bridge（VTB）
 
-**VTB 0.5.0 · 协议 3** · [English](../README.md) · [快速上手](#在-windows-11-上试一次) · [SSH 与串口实操](bridge/SIT.zh-CN.md) · [接入 Agent](#接入-agent) · [全部文档](INDEX.zh-CN.md)
+**VTB 0.5.0 · 协议 3** · [English](../README.md) · [更新说明](bridge/CHANGELOG.zh-CN.md#050) · [快速上手](#在-windows-11-上试一次) · [SSH 与串口实操](bridge/SIT.zh-CN.md) · [接入 Agent](#接入-agent) · [全部文档](INDEX.zh-CN.md)
 
 **VTB 让你和 AI Agent 在同一个终端里轮流操作。** 你可以看着 Agent 跑测试，遇到需要判断的提示就接过键盘，处理完再交还。工作目录、SSH 登录和正在运行的程序都留在原来的会话里。
 

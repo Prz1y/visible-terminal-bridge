@@ -1,6 +1,6 @@
 # Visible Terminal Bridge (VTB)
 
-**VTB 0.5.0 · Protocol 3** · [简体中文](doc/README.zh-CN.md) · [Quick start](#try-it-on-windows-11) · [SSH and serial consoles](doc/bridge/SIT.md) · [Connect an agent](#connect-an-agent) · [All guides](doc/INDEX.md)
+**VTB 0.5.0 · Protocol 3** · [简体中文](doc/README.zh-CN.md) · [What’s new](doc/bridge/CHANGELOG.md#050) · [Quick start](#try-it-on-windows-11) · [SSH and serial consoles](doc/bridge/SIT.md) · [Connect an agent](#connect-an-agent) · [All guides](doc/INDEX.md)
 
 **VTB lets you and an AI agent take turns in the same live terminal.** Watch a command run, take the keyboard when the program needs a decision, then hand it back. Both of you see the result in the same shell, with its working directory and SSH connection intact.
 

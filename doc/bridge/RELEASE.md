@@ -1,6 +1,6 @@
 # Installation and release acceptance
 
-**English** · [简体中文](RELEASE.zh-CN.md) · [Bridge guide](README.md)
+**English** · [简体中文](RELEASE.zh-CN.md) · [What’s new in 0.5.0](CHANGELOG.md#050) · [Bridge guide](README.md)
 
 Build **VTB 0.5.0 (Protocol 3)** from `main`. The same package includes the broker, command-line tools, session manager and MCP adapter.
 

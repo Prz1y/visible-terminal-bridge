@@ -1,6 +1,6 @@
 # VTB 文档中心
 
-[English](INDEX.md) · **简体中文** · [项目首页](README.zh-CN.md) · [安装与升级](bridge/RELEASE.zh-CN.md)
+[English](INDEX.md) · **简体中文** · [0.5.0 更新说明](bridge/CHANGELOG.zh-CN.md#050) · [项目首页](README.zh-CN.md) · [安装与升级](bridge/RELEASE.zh-CN.md)
 
 本页对应 **VTB 0.5.0，协议 3**。已有旧版安装时，请先按[升级步骤](bridge/RELEASE.zh-CN.md#升级到-050)切换版本，再连接客户端。
 
