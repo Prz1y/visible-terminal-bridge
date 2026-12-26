@@ -20,4 +20,4 @@ Prefer compact text. Read again when the prompt is missing, unexpected or stale.
 
 Use the assigned grant and separate grants for independent access. Have the human use private input for passwords. Automatic takeover is on by default. `VTB_AUTO_TAKEOVER=0` requires `Ctrl+]` then `t` during an agent lease. MCP `replies` require local operator opt-in per session and exact nonsecret prompts.
 
-For an authorized native Codex console fallback, follow `references/native-terminal.md`.
+For an authorized native Windows fallback, use this skill's `scripts/terminal.py` only with the current thread's visible Codex console. Read the app terminal first. Use `match --line` or `--contains` to identify one unique target, then `read --target PID:creation-time` with its full returned target. Guard `line` and `secret` with the fresh `--expect-line`. Recheck after each action. Stop on ambiguity or human takeover. Keep credentials out of arguments. Preserve permission and identity checks. This console is independent of the managed PTY.

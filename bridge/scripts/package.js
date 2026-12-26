@@ -7,18 +7,47 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
-const destination = process.argv[2];
-if (!process.env.npm_execpath || !destination || process.argv.length !== 3) {
-  throw Error('Use npm run package -- <new-output-directory>');
+const [destination, wiki] = process.argv.slice(2);
+if (!process.env.npm_execpath || !destination || process.argv.length > 4) {
+  throw Error('Use npm run package -- <new-output-directory> [exported-wiki-directory]');
 }
 const output = path.resolve(destination);
 const stage = path.join(output, 'package');
 await mkdir(output);
 await mkdir(stage);
-// Keep the installed guides at the package root for offline use.
-const guides = path.join(root, '..', 'doc', 'bridge');
-for (const name of await readdir(guides)) {
-  if (/^[A-Z0-9_-]+(?:\.zh-CN)?\.md$/.test(name)) await cp(path.join(guides, name), path.join(stage, name));
+for (const file of ['README.md', 'LICENSE']) {
+  await cp(path.join(root, '..', file), path.join(stage, file));
+}
+// A release may include pairs of public pages from a clean Wiki export.
+// Building from the code checkout alone never needs network access to the Wiki.
+if (wiki) {
+  const pages = new Set((await readdir(wiki, { withFileTypes: true }))
+    .filter(entry => entry.isFile()).map(entry => entry.name));
+  if (!pages.has('Documentation-zh-CN.md') || !pages.has('Documentation.md')) {
+    throw Error('Expected an exported VTB Wiki with both documentation indexes.');
+  }
+  const guides = new Set(pages.has('Home.md') ? ['Home.md'] : []);
+  for (const name of pages) {
+    if (!/^[A-Z][A-Za-z0-9-]*-zh-CN\.md$/.test(name)) continue;
+    const english = name.replace(/-zh-CN\.md$/, '.md');
+    if (english.toLowerCase() === 'readme.md' || !pages.has(english)) throw Error('Unexpected Wiki page: ' + name);
+    guides.add(english).add(name);
+  }
+  const images = new Set();
+  for (const page of [...guides, 'README.md']) {
+    const source = path.join(guides.has(page) ? wiki : stage, page);
+    const markdown = await readFile(source, 'utf8');
+    const offline = markdown
+      .replace(/\]\(https:\/\/github\.com\/Prz1y\/visible-terminal-bridge-for-agent-clients\/wiki\/([\w-]+)(?=[#)])/g,
+        (link, name) => guides.has(name + '.md') ? '](' + name + '.md' : link)
+      .replace(/\]\(https:\/\/raw\.githubusercontent\.com\/wiki\/Prz1y\/visible-terminal-bridge-for-agent-clients\/images\/([\w-]+\.png)\)/g,
+        (_, name) => {
+          images.add(name);
+          return '](images/' + name + ')';
+        });
+    await writeFile(path.join(stage, page), offline);
+  }
+  for (const image of images) await cp(path.join(wiki, 'images', image), path.join(stage, 'images', image));
 }
 for (const item of ['src', 'examples']) {
   await cp(path.join(root, item), path.join(stage, item), { recursive: true });
@@ -26,8 +55,8 @@ for (const item of ['src', 'examples']) {
 // Only ship adapter source. In particular, a live DSH bundle may have a
 // private .local directory with runtime files next to its entry points.
 const adapters = {
-  codex: ['SKILL.md', 'agents/openai.yaml', 'references/native-terminal.md', 'scripts/terminal.py'],
-  antigravity: ['visible-terminal-bridge/SKILL.md'],
+  codex: ['SKILL.md', 'agents/openai.yaml', 'scripts/terminal.py'],
+  antigravity: ['visible-terminal-bridge/SKILL.md', 'mcp_config.example.json'],
   'deepseek-harness': ['package.json', 'client.mjs', 'start.mjs', 'stdio.mjs', 'cordis.patch.yml',
     'icon.svg', 'locale/en.json', 'locale/zh.json', 'skills/visible-terminal-bridge.md'],
 };
@@ -37,9 +66,6 @@ for (const [client, entries] of Object.entries(adapters)) {
     await cp(path.join(root, '..', file), path.join(stage, file));
   }
 }
-const mcpExample = path.join('doc', 'antigravity', 'mcp_config.example.json');
-await cp(path.join(root, '..', mcpExample), path.join(stage, mcpExample));
-await cp(path.join(root, '..', 'LICENSE'), path.join(stage, 'LICENSE'));
 await cp(path.join(root, 'package-lock.json'), path.join(stage, 'npm-shrinkwrap.json'));
 delete manifest.scripts;
 delete manifest.devDependencies;

@@ -166,11 +166,9 @@ await isolated(async ({ file, env, cli, info, registration, peer, hello }) => {
 
   const envA = delegated(a.principalId);
   const envRead = delegated(read.principalId);
-  const docs = (await fs.readFile(path.join(cwd, '..', 'doc', 'bridge', 'PROTOCOL.md'), 'utf8')).replaceAll('\r\n', '\n');
-  const example = docs.split('```js\n')[1].split('```')[0];
-  const sample = exec(process.execPath, ['--input-type=module', '-'], { cwd, env: envRead, windowsHide: true, timeout: 8000 });
-  sample.child.stdin.end(example);
-  assert.match((await sample).stdout.trim(), /^\d+$/);
+  const sample = await exec(process.execPath, ['examples/observer.mjs'],
+    { cwd, env: envRead, windowsHide: true, timeout: 8000 });
+  assert.match(sample.stdout.trim(), /^\d+$/);
   await run(envRead, ['acquire', session, '--agent', displayName], 'FORBIDDEN');
   await run(envRead, ['close', session], 'FORBIDDEN');
   await run(envRead, ['new', '--program', process.execPath], 'FORBIDDEN');

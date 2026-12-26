@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, mkdtemp, readdir, readFile, realpath } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -19,12 +19,29 @@ const run = async (entry, ...args) => {
   return stdout.trim();
 };
 const pkg = JSON.parse(await run('scripts/package.js', stage));
+// A local source build needs no Wiki. A release can bring a separate, public snapshot.
+const wiki = await mkdtemp(join(root, 'wiki-'));
+const withGuides = join(root, 'with-guides');
+await writeFile(join(wiki, 'Documentation.md'),
+  '[中文](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation-zh-CN#usage)');
+await writeFile(join(wiki, 'Documentation-zh-CN.md'), '## Usage');
+await mkdir(join(wiki, 'images'));
+await writeFile(join(wiki, 'images', 'session-manager.png'), 'fixture');
+await writeFile(join(wiki, 'private.env'), 'fixture');
+await run('scripts/package.js', withGuides, wiki);
+assert.equal(await readFile(join(withGuides, 'package', 'Documentation.md'), 'utf8'),
+  '[中文](Documentation-zh-CN.md#usage)');
+assert.match(await readFile(join(withGuides, 'package', 'README.md'), 'utf8'), /\]\(images\/session-manager\.png\)/);
+await access(join(withGuides, 'package', 'images', 'session-manager.png'));
+await assert.rejects(access(join(withGuides, 'package', 'private.env')), { code: 'ENOENT' });
+await assert.rejects(access(join(stage, 'package', 'Documentation.md')), { code: 'ENOENT' });
+console.log('PASS standalone build and optional offline Wiki links');
 await run(npm, 'install', '--prefix', prefix, '--no-audit', '--no-fund', '--prefer-offline', pkg.path);
 const modules = join(prefix, 'node_modules');
 const installed = join(modules, 'visible-terminal-bridge');
 const clients = join(installed, 'agent-clients');
 for (const entry of ['codex/SKILL.md', 'codex/scripts/terminal.py', 'codex/agents/openai.yaml',
-  'codex/references/native-terminal.md', 'antigravity/visible-terminal-bridge/SKILL.md']) {
+  'antigravity/visible-terminal-bridge/SKILL.md']) {
   assert.deepEqual(await readFile(join(clients, entry)), await readFile(join(cwd, '..', 'agent-clients', entry)));
 }
 const cli = join(installed, 'src', 'cli.js');
@@ -38,17 +55,12 @@ assert.ok((await run(cli, '--help')).includes('renew'));
 await access(join(modules, '.bin', process.platform === 'win32' ? 'vt-bridge.cmd' : 'vt-bridge'));
 await access(join(modules, '.bin', process.platform === 'win32' ? 'vtbtui.cmd' : 'vtbtui'));
 assert.match(await run(join(installed, 'src', 'tui.js'), '--help'), /vtbtui/);
-for (const name of ['examples/client.mjs', 'src/capture.bash', 'src/capture-windows.ps1', 'src/capture-windows-runner.js', 'LICENSE', 'npm-shrinkwrap.json', 'README.md', 'README.zh-CN.md', 'PROTOCOL.md', 'RELEASE.md']) await access(join(installed, name));
-const guides = (await readdir(join(cwd, '..', 'doc', 'bridge'))).filter(name => name.endsWith('.md'));
-for (const name of guides) {
-  const other = name.endsWith('.zh-CN.md') ? name.replace(/\.zh-CN\.md$/, '.md') : name.replace(/\.md$/, '.zh-CN.md');
-  assert.ok(guides.includes(other), 'Missing translated guide ' + other);
-  await access(join(installed, name));
-}
+for (const name of ['examples/client.mjs', 'examples/observer.mjs', 'src/capture.bash', 'src/capture-windows.ps1',
+  'src/capture-windows-runner.js', 'LICENSE', 'npm-shrinkwrap.json', 'README.md']) await access(join(installed, name));
 const schema = JSON.parse(await readFile(join(installed, 'protocol.schema.json'), 'utf8'));
 assert.ok(schema.$defs['request.hello'] && schema.$defs['request.subscribe']);
 assert.deepEqual(JSON.parse(await run(join(installed, 'src', 'schema.js'))), schema);
-const mcpExample = JSON.parse(await readFile(join(installed, 'doc', 'antigravity', 'mcp_config.example.json'), 'utf8'));
+const mcpExample = JSON.parse(await readFile(join(clients, 'antigravity', 'mcp_config.example.json'), 'utf8'));
 const vtbServer = mcpExample?.mcpServers?.['visible-terminal-bridge'];
 assert.ok(vtbServer && typeof vtbServer.command === 'string' && vtbServer.command.length > 0);
 assert.ok(Array.isArray(vtbServer.args) && vtbServer.args.includes('mcp') && vtbServer.args.includes('--compact'));
