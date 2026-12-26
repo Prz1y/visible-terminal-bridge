@@ -1,6 +1,6 @@
 # Visible Terminal Bridge (VTB)
 
-**VTB 0.5.0 · Protocol 3** · [简体中文](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started-zh-CN) · [中文安装提示词](#让-agent-帮你安装) · [Install](#install-with-your-agent) · [Clients](#connect-an-agent) · [What’s new](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Release-Notes) · [Wiki](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation)
+**VTB 0.5.0 · Protocol 3** · [简体中文](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started-zh-CN) · [中文安装提示词](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started-zh-CN#让-agent-帮你安装) · [Install](#install-with-your-agent) · [Clients](#connect-an-agent) · [What’s new](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Release-Notes) · [Wiki](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation)
 
 **VTB lets you and an AI agent take turns in the same live terminal.** Watch a command run, take the keyboard when the program needs a decision, then hand it back. Both of you see the result in the same shell, with its working directory and SSH connection intact.
 
@@ -24,23 +24,6 @@ grant and keep human takeover enabled. Keep credentials out of chat.
 Start the broker and check version 0.5.0, Protocol 3 and ready status from this client.
 Test input and screen reading in a temporary local terminal. Close only your test session.
 Report the install path, what passed and whether I need to reload the client.
-```
-
-## 让 Agent 帮你安装
-
-**把以下这份提示词输入给你的 Agent，让你的 Agent 帮你安装。**
-
-```text
-请帮我安装 Visible Terminal Bridge（VTB）0.5.0，并接入当前使用的 Agent 客户端。
-官方发布页 https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.0
-安装指南 https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation-zh-CN
-
-先检查现有安装、Node.js、npm 和正在运行的会话。保留我的配置和活动终端，使用当前用户权限。
-下载 visible-terminal-bridge-0.5.0.tgz 和 SHA256SUMS.txt，核对 SHA-256 后安装到独立目录。
-按当前客户端选择安装包 agent-clients/ 下的 Codex、Antigravity 或 DeepSeek Harness 适配器。
-按对应指南配置独立授权，保留人工优先接管。不要在聊天中输出凭据。若无法识别客户端，先问我。
-启动 Broker，从当前客户端核对版本 0.5.0、协议 3 和 ready 状态。用临时本地终端验证输入和读屏，
-只关闭你创建的测试会话。完成后告诉我安装位置、验证结果和是否需要重载客户端。
 ```
 
 [Download 0.5.0](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.0) · [Manual installation and upgrades](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation) · [Windows demo](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started#try-it-on-windows-11) · [Linux and macOS](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Terminal-Guide#unix-quick-start)
