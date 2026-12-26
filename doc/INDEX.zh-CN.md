@@ -17,6 +17,7 @@
 | 确认一条命令的结果，或保留开机日志 | [命令回执与引导应答](bridge/CLIENTS.zh-CN.md#命令回执与引导应答) · [连续导出终端输出](bridge/OUTPUT.zh-CN.md#连续保存到本地) |
 | 在 Codex 里使用 | [安装与首次交接](codex/README.zh-CN.md) · [Skill 中文译文](codex/SKILL.zh-CN.md) · [原生终端](codex/native-terminal.zh-CN.md) |
 | 在 Google Antigravity 里使用 | [配置 MCP](antigravity/README.zh-CN.md) · [Skill 中文译文](antigravity/SKILL.zh-CN.md) · [规则示例](antigravity/visible-terminal-bridge.example.zh-CN.md) |
+| 在 DeepSeek Harness 里使用 | [桌面插件和 Broker 配置](deepseek-harness/README.zh-CN.md) · [适配器](../agent-clients/deepseek-harness/) · [Skill 中文译文](deepseek-harness/SKILL.zh-CN.md) |
 | 把其他 Agent 软件接进来 | [选择接口，生成只读或写入配置](AGENT-INTEGRATION.zh-CN.md) |
 | 弄懂终端为什么能在不同客户端间交接 | [工作原理与输入流程图](HOW-IT-WORKS.zh-CN.md) |
 | 自己开发客户端或终端前端 | [接口对照与验收清单](ADAPTER-REFERENCE.zh-CN.md) · [参考客户端](../bridge/examples/client.mjs) |

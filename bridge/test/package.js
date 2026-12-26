@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { access, mkdtemp, readdir, readFile, realpath } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readdir, readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { cwd, exec, isolatedEnvironment } from './wire.js';
 
 const npm = process.env.npm_execpath;
@@ -20,6 +22,10 @@ const pkg = JSON.parse(await run('scripts/package.js', stage));
 await run(npm, 'install', '--prefix', prefix, '--no-audit', '--no-fund', '--prefer-offline', pkg.path);
 const modules = join(prefix, 'node_modules');
 const installed = join(modules, 'visible-terminal-bridge');
+const clients = join(cwd, '..', 'agent-clients');
+for (const entry of ['codex/SKILL.md', 'codex/scripts/terminal.py', 'antigravity/visible-terminal-bridge/SKILL.md']) {
+  await access(join(clients, entry));
+}
 const cli = join(installed, 'src', 'cli.js');
 const info = JSON.parse(await run(cli, 'info'));
 assert.equal(info.brokerRunning, false);
@@ -56,6 +62,45 @@ assert.equal(started.runtimeId, info.runtimeId);
 env.VTB_BROKER_INSTANCE_ID = started.brokerInstanceId;
 let session;
 try {
+  // Copy only distributable adapter files. A developer's .local never enters the fixture.
+  const bundle = join(prefix, 'agent-clients', 'deepseek-harness');
+  await mkdir(join(bundle, 'skills'), { recursive: true });
+  await mkdir(join(bundle, 'locale'));
+  for (const file of ['package.json', 'client.mjs', 'start.mjs', 'stdio.mjs', 'cordis.patch.yml', 'icon.svg',
+    'locale/en.json', 'locale/zh.json', 'skills/visible-terminal-bridge.md']) {
+    await copyFile(join(clients, 'deepseek-harness', file), join(bundle, file));
+  }
+  const manifest = JSON.parse(await readFile(join(bundle, 'package.json'), 'utf8'));
+  const patch = await readFile(join(bundle, manifest.dsh.bundle.patch), 'utf8');
+  for (const entry of ['stdio', 'skill']) {
+    assert.ok(patch.includes(manifest.name + '/' + entry));
+    await access(join(bundle, manifest.exports['./' + entry]));
+  }
+  const grant = JSON.parse(await run(cli, 'grant', '--managed', '--name', 'dsh', '--role', 'agent',
+    '--require-conversation', '--allow', 'read', '--allow', 'create'));
+  const childEnv = { ...env };
+  delete childEnv.VTB_RUNTIME_DIR;
+  delete childEnv.VTB_BROKER_INSTANCE_ID;
+  const selected = await exec(process.execPath, [join(bundle, 'start.mjs'), '--binding', grant.bindingFile],
+    { cwd: bundle, env: childEnv, windowsHide: true, timeout: 65000 });
+  assert.equal(JSON.parse(selected.stdout).brokerInstanceId, started.brokerInstanceId);
+  const dsh = new Client({ name: 'dsh-package-test', version: '1' });
+  try {
+    await dsh.connect(new StdioClientTransport({ command: process.execPath, cwd: bundle, env: childEnv,
+      args: [join(bundle, manifest.exports['./stdio'])] }));
+    const reply = await dsh.callTool({ name: 'terminal_info', arguments: {} });
+    assert.ok(!reply.isError);
+    const live = JSON.parse(reply.content[0].text);
+    assert.equal(live.version, pkg.version);
+    assert.equal(live.protocol, 3);
+    assert.equal(live.access.principalId, grant.principalId);
+    assert.ok(live.access.requireConversation && live.compact && live.writeEnabled);
+    const rejected = await dsh.callTool({ name: 'terminal_create', arguments: { attach: false } });
+    assert.ok(rejected.isError);
+    assert.equal(JSON.parse(rejected.content[0].text).code, 'CONVERSATION_REQUIRED');
+  } finally { await dsh.close(); }
+  console.log('PASS client layout and DeepSeek Harness delegated stdio binding');
+
   // Let the collector create the file before the PTY emits its final line.
   const capture = join(root, 'package-output.vt');
   session = JSON.parse(await run(cli, 'new', '--capture-output', '--program', process.execPath, '--', '-e', [

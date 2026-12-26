@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Visible Terminal Bridge",
+    "description": "Share a live terminal with DeepSeek Harness. Start the local broker, then use the visible-terminal-bridge skill to open a window, run commands and hand back control."
+  }
+}

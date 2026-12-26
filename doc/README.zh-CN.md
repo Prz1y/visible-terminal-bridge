@@ -79,7 +79,15 @@ $session.pid
 
 ## 接入 Agent
 
-保留演示会话，按客户端选择 [Codex](codex/README.zh-CN.md)、[Google Antigravity](antigravity/README.zh-CN.md) 或[其他 CLI 和 MCP 客户端](AGENT-INTEGRATION.zh-CN.md)。给每个客户端[单独授权](bridge/ACCESS.zh-CN.md)，保留宿主软件的审批和沙箱限制。
+三个客户端的适配文件都放在 [`agent-clients/`](../agent-clients/) 目录。按客户端[单独授权](bridge/ACCESS.zh-CN.md)，原有审批和沙箱限制继续生效。
+
+| 客户端 | 接入方式 | 使用指南 |
+| --- | --- | --- |
+| [Codex](../agent-clients/codex/) | Skill 配合 VTB CLI 或 MCP，包含 Windows 终端助手 | [安装 Skill 并验证交接](codex/README.zh-CN.md) |
+| [Google Antigravity](../agent-clients/antigravity/) | Skill 配合本地 stdio MCP 服务 | [配置服务与授权](antigravity/README.zh-CN.md) |
+| [DeepSeek Harness（DSH）](../agent-clients/deepseek-harness/) | 本地插件提供 Skill 和 MCP 工具，使用独立的 DSH 身份 | [链接插件并验证会话](deepseek-harness/README.zh-CN.md) |
+
+Codex 和 Antigravity 可以直接接入上面的演示会话。DSH 默认启动独立的 Broker，也可以[接入已有实例](deepseek-harness/README.zh-CN.md#共用已有-broker)。新目录和 DSH 插件在 `v0.5.0` 源码包发布后加入 `main`，可与 0.5.0 的协议 3 运行程序配套使用。[接入其他 CLI 或 MCP 客户端](AGENT-INTEGRATION.zh-CN.md)
 
 - 执行单条命令时，可以在支持的环境里获取[命令完成回执](bridge/CLIENTS.zh-CN.md#命令回执与引导应答)，分别查看标准输出和错误输出的摘要。
 - 长时间刷屏时，在测试开始前[启动本地日志采集](bridge/OUTPUT.zh-CN.md#连续保存到本地)。避免采集敏感内容。遇到密码提示时使用[私密输入](bridge/SECRETS.zh-CN.md)。

@@ -15,8 +15,8 @@ These guides cover **VTB 0.5.0 · Protocol 3**. For an older installation, follo
 | --- | --- |
 | Take control or watch without typing | [Window actions and shortcuts](bridge/README.md#takeover-and-handoff) · [Wheel history](bridge/VIEWER.md#wheel-history) |
 | Check a single command or follow a boot log | [Command receipts and guided replies](bridge/CLIENTS.md#command-receipts-and-guided-replies) · [Continuous terminal export](bridge/OUTPUT.md#drain-a-long-stream-locally) |
-| Connect Codex | [Installation and first handoff](codex/README.md) · [English skill](../codex/SKILL.md) · [Native terminal](../codex/references/native-terminal.md) |
-| Connect Google Antigravity | [MCP configuration](antigravity/README.md) · [English skill](../antigravity/visible-terminal-bridge/SKILL.md) · [Example rule](antigravity/visible-terminal-bridge.example.md) |
+| Connect Codex | [Installation and first handoff](codex/README.md) · [English skill](../agent-clients/codex/SKILL.md) · [Native terminal](../agent-clients/codex/references/native-terminal.md) |
+| Connect Google Antigravity | [MCP configuration](antigravity/README.md) · [English skill](../agent-clients/antigravity/visible-terminal-bridge/SKILL.md) · [Example rule](antigravity/visible-terminal-bridge.example.md) |
 | Connect another agent | [Choose an interface and generate a scoped configuration](AGENT-INTEGRATION.md) |
 | Understand the architecture | [Trace a command from the agent to the PTY](HOW-IT-WORKS.md) |
 | Build a client or frontend | [Operation map and acceptance checklist](ADAPTER-REFERENCE.md) · [Reference client](../bridge/examples/client.mjs) |

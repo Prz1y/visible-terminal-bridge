@@ -48,13 +48,13 @@ $entry = @{
 
 ## 3. 安装可选 Skill
 
-[Skill](../../antigravity/visible-terminal-bridge/SKILL.md) 会告诉 Antigravity 怎样核对目标、申请租约、等待输出和交还控制权。首次全局安装时，在源码仓库根目录执行以下命令。
+[Skill](../../agent-clients/antigravity/visible-terminal-bridge/SKILL.md) 会告诉 Antigravity 怎样核对目标、申请租约、等待输出和交还控制权。首次全局安装时，在源码仓库根目录执行以下命令。
 
 ```powershell
 $dest = Join-Path $HOME '.gemini\config\skills\visible-terminal-bridge'
 if (Test-Path $dest) { throw 'Skill already exists. Review local settings before updating.' }
 New-Item -ItemType Directory -Path $dest -Force | Out-Null
-Copy-Item -Path .\antigravity\visible-terminal-bridge\* -Destination $dest -Recurse
+Copy-Item -Path .\agent-clients\antigravity\visible-terminal-bridge\* -Destination $dest -Recurse
 Test-Path (Join-Path $dest 'SKILL.md')
 ```
 

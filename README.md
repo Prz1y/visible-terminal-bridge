@@ -79,7 +79,15 @@ At a boot menu, one stray key can interrupt startup. You can [require explicit t
 
 ## Connect an agent
 
-Keep the demo running and choose [Codex](doc/codex/README.md), [Google Antigravity](doc/antigravity/README.md) or [another CLI or MCP client](doc/AGENT-INTEGRATION.md). Give each client a [scoped grant](doc/bridge/ACCESS.md). Host approvals and sandbox restrictions still apply.
+The [`agent-clients/` directory](agent-clients/) contains the files each client loads. Choose the guide for your client. Each one uses a separate [grant](doc/bridge/ACCESS.md) and keeps the host’s approvals and sandbox restrictions in place.
+
+| Client | Connection | Setup |
+| --- | --- | --- |
+| [Codex](agent-clients/codex/) | Skill with the VTB CLI or MCP. Includes the Windows terminal helper. | [Install the skill and verify a handoff](doc/codex/README.md) |
+| [Google Antigravity](agent-clients/antigravity/) | Skill and a local stdio MCP server. | [Configure the server and grant](doc/antigravity/README.md) |
+| [DeepSeek Harness (DSH)](agent-clients/deepseek-harness/) | Local plugin with a skill, MCP tools and a separate identity for DSH. | [Link the plugin and check the session](doc/deepseek-harness/README.md) |
+
+Codex and Antigravity can join the demo above. DSH starts with a dedicated broker and can [join an existing one](doc/deepseek-harness/README.md#use-a-shared-broker). For the new layout and DSH plugin, use `main`. These arrived after the `v0.5.0` source archive and work with its Protocol 3 runtime. [Connect another CLI or MCP client](doc/AGENT-INTEGRATION.md)
 
 - For a short command, request a [completion receipt](doc/bridge/CLIENTS.md#command-receipts-and-guided-replies) with separate output previews where supported.
 - For a long run, [start a local collector](doc/bridge/OUTPUT.md#drain-a-long-stream-locally) before the test. Keep secrets out of captured output. [Private input](doc/bridge/SECRETS.md) is available for sensitive prompts.

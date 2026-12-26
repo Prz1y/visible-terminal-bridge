@@ -1,0 +1,19 @@
+- insert:
+    - id: vtb-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: vtb
+        transport: stdio
+        command: node
+        args:
+          - !!js process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@local/visible-terminal-bridge/stdio')
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 330000
+        failOnStartupError: true
+    - id: vtb-skill
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: vtb
+        includeDefaultRoots: false
+        customSkillDirs:
+          - !!js process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@local/visible-terminal-bridge/skill'))

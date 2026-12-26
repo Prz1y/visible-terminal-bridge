@@ -1,6 +1,6 @@
 # Windows 原生终端
 
-[英文原件](../../codex/references/native-terminal.md) · [Codex 接入](README.zh-CN.md) · [Skill 中文译文](SKILL.zh-CN.md)
+[英文原件](../../agent-clients/codex/references/native-terminal.md) · [Codex 接入](README.zh-CN.md) · [Skill 中文译文](SKILL.zh-CN.md)
 
 获准使用原生终端作为备用方式时，操作当前对话可见的终端。面板背后的 Windows 控制台可以接收真实键盘事件，提供当前屏幕与光标状态。随 Skill 提供的 Python 助手只使用标准库和公开的 Windows 控制台 API。应用中可见的原生控制台、VTB 托管 PTY 和 `exec_command` 的 PTY 各自拥有独立会话。
 

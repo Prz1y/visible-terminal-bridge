@@ -48,13 +48,13 @@ The adapter exposes **10 read tools** by default and **20 total** with `--allow-
 
 ## 3. Install the optional skill
 
-The [skill](../../antigravity/visible-terminal-bridge/SKILL.md) explains how to check the target, acquire a lease, wait for output and hand control back. For a first global installation, run this from the source checkout.
+The [skill](../../agent-clients/antigravity/visible-terminal-bridge/SKILL.md) explains how to check the target, acquire a lease, wait for output and hand control back. For a first global installation, run this from the source checkout.
 
 ```powershell
 $dest = Join-Path $HOME '.gemini\config\skills\visible-terminal-bridge'
 if (Test-Path $dest) { throw 'Skill already exists. Review local settings before updating.' }
 New-Item -ItemType Directory -Path $dest -Force | Out-Null
-Copy-Item -Path .\antigravity\visible-terminal-bridge\* -Destination $dest -Recurse
+Copy-Item -Path .\agent-clients\antigravity\visible-terminal-bridge\* -Destination $dest -Recurse
 Test-Path (Join-Path $dest 'SKILL.md')
 ```
 

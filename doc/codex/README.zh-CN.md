@@ -2,24 +2,24 @@
 
 [English](README.md) · **简体中文** · [项目首页](../README.zh-CN.md) · [终端操作指南](../bridge/README.zh-CN.md) · [接入其他 Agent](../AGENT-INTEGRATION.zh-CN.md) · [工作原理](../HOW-IT-WORKS.zh-CN.md) · [Skill 中文译文](SKILL.zh-CN.md)
 
-Codex 可以通过本地 VTB CLI 或 MCP 适配器接入共享终端。[Codex Skill](../../codex/SKILL.md) 提供核对会话、申请控制权、发送输入和交还控制权的操作流程。多次工具调用可以继续使用同一个 SSH 或交互式硬件控制台。
+Codex 可以通过本地 VTB CLI 或 MCP 适配器接入共享终端。[Codex Skill](../../agent-clients/codex/SKILL.md) 提供核对会话、申请控制权、发送输入和交还控制权的操作流程。多次工具调用可以继续使用同一个 SSH 或交互式硬件控制台。
 
 ## 1. 准备共享终端
 
 先按[首页的 Windows 演示](../README.zh-CN.md#在-windows-11-上试一次)操作到交还控制权，保留演示会话。以下命令在最初的 PowerShell 操作者窗口中执行，当前目录为仓库根目录。这个窗口里已经有 `$cli`、`$session`、`$info` 和 `$view`。
 
-本文使用 **VTB 0.5.0（协议 3）**。从同一份源码取用 `codex/` 里的 Skill 和 `bridge/` 里的运行程序。已有旧版安装时，请[同步升级 Broker 和客户端](../bridge/RELEASE.zh-CN.md#升级到-050)。CLI 示例使用支持 `--env-file` 的 Node.js 24 或 26。
+本文使用 **VTB 0.5.0（协议 3）**。从同一份源码取用 `agent-clients/codex/` 里的 Skill 和 `bridge/` 里的运行程序。已有旧版安装时，请[同步升级 Broker 和客户端](../bridge/RELEASE.zh-CN.md#升级到-050)。CLI 示例使用支持 `--env-file` 的 Node.js 24 或 26。
 
 ## 2. 安装 Skill
 
-首次安装时，把 `codex/` 里面的内容复制到 Skill 目录。最终路径应为 `skills/codex-visible-terminal/SKILL.md`，旁边还要有 `agents/`、`references/` 和 `scripts/`。
+首次安装时，把 `agent-clients/codex/` 里面的内容复制到 Skill 目录。最终路径应为 `skills/codex-visible-terminal/SKILL.md`，旁边还要有 `agents/`、`references/` 和 `scripts/`。
 
 ```powershell
 $base = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
 $dest = Join-Path $base 'skills\codex-visible-terminal'
 if (Test-Path $dest) { throw 'Skill already exists. Review local settings before updating.' }
 New-Item -ItemType Directory -Path $dest -Force | Out-Null
-Copy-Item -Path .\codex\* -Destination $dest -Recurse
+Copy-Item -Path .\agent-clients\codex\* -Destination $dest -Recurse
 Test-Path (Join-Path $dest 'SKILL.md')
 Test-Path (Join-Path $dest 'references\native-terminal.md')
 ```
@@ -83,6 +83,6 @@ $session.id
 | 重启后出现 `STALE_INSTANCE` | 核对新 Broker，创建或选定会话，重新授权，并更新给 Codex 的查询命令。 |
 | 出现 `RESTRICTED_PROFILE` | 当前权限策略限制使用桥接服务。保留限制，使用已获批准的工作方式。 |
 
-获准使用 Codex Desktop 原生控制台作为备用方式时，可查看[原生终端助手](native-terminal.zh-CN.md)（[英文原件](../../codex/references/native-terminal.md)）。原生控制台有独立状态，助手通过 Python 和 Windows 控制台接口核对进程身份、用户、完整性级别及权限配置。使用时遵守当前 Codex 的权限流程。
+获准使用 Codex Desktop 原生控制台作为备用方式时，可查看[原生终端助手](native-terminal.zh-CN.md)（[英文原件](../../agent-clients/codex/references/native-terminal.md)）。原生控制台有独立状态，助手通过 Python 和 Windows 控制台接口核对进程身份、用户、完整性级别及权限配置。使用时遵守当前 Codex 的权限流程。
 
 接入 stdio MCP 或其他 Agent 时，参见[客户端说明](../bridge/CLIENTS.zh-CN.md)。只想撤销这次授权时，确认 `$grant` 仍然指向 Codex，再在原窗口运行 `node $cli revoke $grant.principalId`。

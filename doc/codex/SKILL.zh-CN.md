@@ -1,8 +1,8 @@
 # Codex 可见终端 Skill 中文译文
 
-[英文原件](../../codex/SKILL.md) · [安装指南](README.zh-CN.md) · [文档中心](../INDEX.zh-CN.md)
+[英文原件](../../agent-clients/codex/SKILL.md) · [安装指南](README.zh-CN.md) · [文档中心](../INDEX.zh-CN.md)
 
-> 供阅读和核对。Codex 实际加载仓库 `codex/` 中的英文 Skill。
+> 供阅读和核对。Codex 实际加载仓库 `agent-clients/codex/` 中的英文 Skill。
 
 **名称**　`codex-visible-terminal`
 
@@ -31,4 +31,4 @@
 
 ## Windows 原生控制台
 
-获准使用 Codex 原生控制台作为备用方式时，按照[原生终端操作说明](native-terminal.zh-CN.md)执行（[英文原件](../../codex/references/native-terminal.md)）。这是独立的操作系统控制台，使用时须通过助手脚本的权限和身份检查。
+获准使用 Codex 原生控制台作为备用方式时，按照[原生终端操作说明](native-terminal.zh-CN.md)执行（[英文原件](../../agent-clients/codex/references/native-terminal.md)）。这是独立的操作系统控制台，使用时须通过助手脚本的权限和身份检查。

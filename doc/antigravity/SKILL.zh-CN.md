@@ -1,8 +1,8 @@
 # Antigravity 可见终端 Skill 中文译文
 
-[英文原件](../../antigravity/visible-terminal-bridge/SKILL.md) · [安装指南](README.zh-CN.md) · [文档中心](../INDEX.zh-CN.md) · [规则示例](visible-terminal-bridge.example.zh-CN.md)
+[英文原件](../../agent-clients/antigravity/visible-terminal-bridge/SKILL.md) · [安装指南](README.zh-CN.md) · [文档中心](../INDEX.zh-CN.md) · [规则示例](visible-terminal-bridge.example.zh-CN.md)
 
-> 供阅读和核对。Antigravity 实际加载 `antigravity/visible-terminal-bridge/` 中的英文 Skill。
+> 供阅读和核对。Antigravity 实际加载 `agent-clients/antigravity/visible-terminal-bridge/` 中的英文 Skill。
 
 **名称**　`visible-terminal-bridge`
 

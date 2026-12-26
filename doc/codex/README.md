@@ -2,24 +2,24 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Project home](../../README.md) · [Bridge guide](../bridge/README.md) · [Other agents](../AGENT-INTEGRATION.md) · [How it works](../HOW-IT-WORKS.md)
 
-Codex can join a shared terminal through the local VTB CLI or an MCP adapter. The [Codex skill](../../codex/SKILL.md) gives it the workflow for checking a session, acquiring control, sending input and handing back to you. It can reuse the same SSH or interactive hardware console across tool calls.
+Codex can join a shared terminal through the local VTB CLI or an MCP adapter. The [Codex skill](../../agent-clients/codex/SKILL.md) gives it the workflow for checking a session, acquiring control, sending input and handing back to you. It can reuse the same SSH or interactive hardware console across tool calls.
 
 ## 1. Prepare a shared shell
 
 Complete the [Windows demo](../../README.md#try-it-on-windows-11) through the handoff, leaving the demo running. Use the original operator PowerShell at the repository root for all commands below. It holds `$cli`, `$session`, `$info` and `$view`.
 
-This guide uses **VTB 0.5.0 (Protocol 3)**. Use the skill in `codex/` and runtime in `bridge/` from the same checkout. For an existing installation, [upgrade the broker and clients together](../bridge/RELEASE.md#upgrading-to-050). The CLI examples use Node.js 24 or 26 with `--env-file` support.
+This guide uses **VTB 0.5.0 (Protocol 3)**. Use the skill in `agent-clients/codex/` and runtime in `bridge/` from the same checkout. For an existing installation, [upgrade the broker and clients together](../bridge/RELEASE.md#upgrading-to-050). The CLI examples use Node.js 24 or 26 with `--env-file` support.
 
 ## 2. Install the skill
 
-For a first installation, copy the contents of `codex/` to the skill directory. The final file should be `skills/codex-visible-terminal/SKILL.md`. Keep `agents/`, `references/` and `scripts/` beside it.
+For a first installation, copy the contents of `agent-clients/codex/` to the skill directory. The final file should be `skills/codex-visible-terminal/SKILL.md`. Keep `agents/`, `references/` and `scripts/` beside it.
 
 ```powershell
 $base = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
 $dest = Join-Path $base 'skills\codex-visible-terminal'
 if (Test-Path $dest) { throw 'Skill already exists. Review local settings before updating.' }
 New-Item -ItemType Directory -Path $dest -Force | Out-Null
-Copy-Item -Path .\codex\* -Destination $dest -Recurse
+Copy-Item -Path .\agent-clients\codex\* -Destination $dest -Recurse
 Test-Path (Join-Path $dest 'SKILL.md')
 Test-Path (Join-Path $dest 'references\native-terminal.md')
 ```
@@ -83,6 +83,6 @@ Once connected, give Codex an authorized session UUID and task. For SSH, enter `
 | `STALE_INSTANCE` after a restart | Identify the new broker, create or select a new session, issue a fresh grant and replace the old discovery command. |
 | `RESTRICTED_PROFILE` | The current policy blocks the bridge. Keep the restriction in place and use an approved workflow. |
 
-An authorized native Codex Desktop console fallback uses a separate console with its own state. The optional [native Windows helper](../../codex/references/native-terminal.md) uses Python and Windows console APIs and checks process identity, user, integrity level and permission profile. Follow the active Codex permission workflow.
+An authorized native Codex Desktop console fallback uses a separate console with its own state. The optional [native Windows helper](../../agent-clients/codex/references/native-terminal.md) uses Python and Windows console APIs and checks process identity, user, integrity level and permission profile. Follow the active Codex permission workflow.
 
 For stdio MCP or additional agent clients, see [client options](../bridge/CLIENTS.md). To withdraw just this grant, run `node $cli revoke $grant.principalId` in the operator console while `$grant` still refers to Codex.
