@@ -4,6 +4,8 @@
 
 Codex can join a shared terminal through the local VTB CLI or an MCP adapter. The [Codex skill](../../agent-clients/codex/SKILL.md) gives it the workflow for checking a session, acquiring control, sending input and handing back to you. It can reuse the same SSH or interactive hardware console across tool calls.
 
+With a [release installation](../bridge/README.md#start-here), use `<prefix>/node_modules/visible-terminal-bridge/` as the root for the adapter paths below. Keep the installed `$cli`. Start the demo at `$session = node $cli new` and skip the source checkout and dependency installation.
+
 ## 1. Prepare a shared shell
 
 Complete the [Windows demo](../../README.md#try-it-on-windows-11) through the handoff, leaving the demo running. Use the original operator PowerShell at the repository root for all commands below. It holds `$cli`, `$session`, `$info` and `$view`.

@@ -6,6 +6,7 @@ These guides cover **VTB 0.5.0 · Protocol 3**. For an older installation, follo
 
 ## First session
 
+- [Copy the installation prompt](../README.md#install-with-your-agent) · [Install from a release package](bridge/README.md#start-here)
 - [Windows 11](../README.md#try-it-on-windows-11) · [Linux and macOS](bridge/README.md#unix-quick-start) · [Browse sessions with vtbtui](bridge/README.md#session-manager)
 - [SIT lab guide](bridge/SIT.md) · [SSH](bridge/SIT.md#ssh-to-a-test-host) · [Serial loopback without a board](bridge/SIT.md#try-a-loopback-without-a-board) · [BMC SOL](bridge/SIT.md#bmc-serial-over-lan)
 

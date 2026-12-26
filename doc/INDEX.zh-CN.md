@@ -6,6 +6,7 @@
 
 ## 第一次使用
 
+- [复制安装提示词](README.zh-CN.md#让-agent-帮你安装) · [从发布包安装](bridge/README.zh-CN.md#启动与安装)
 - [Windows 11 演示](README.zh-CN.md#在-windows-11-上试一次) · [Linux 和 macOS](bridge/README.zh-CN.md#在-linux-和-macos-上试用) · [用 vtbtui 管理会话](bridge/README.zh-CN.md#会话管理器)
 - [SIT 现场指南](bridge/SIT.zh-CN.md) · [SSH 连接测试机](bridge/SIT.zh-CN.md#通过-ssh-连接测试机) · [无板卡串口回环](bridge/SIT.zh-CN.md#没有板卡也能试的回环练习) · [BMC SOL](bridge/SIT.zh-CN.md#bmc-串口重定向sol)
 

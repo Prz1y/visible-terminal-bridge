@@ -23,6 +23,22 @@ for (const name of await readdir(guides)) {
 for (const item of ['src', 'examples']) {
   await cp(path.join(root, item), path.join(stage, item), { recursive: true });
 }
+// Only ship adapter source. In particular, a live DSH bundle may have a
+// private .local directory with runtime files next to its entry points.
+const adapters = {
+  codex: ['SKILL.md', 'agents/openai.yaml', 'references/native-terminal.md', 'scripts/terminal.py'],
+  antigravity: ['visible-terminal-bridge/SKILL.md'],
+  'deepseek-harness': ['package.json', 'client.mjs', 'start.mjs', 'stdio.mjs', 'cordis.patch.yml',
+    'icon.svg', 'locale/en.json', 'locale/zh.json', 'skills/visible-terminal-bridge.md'],
+};
+for (const [client, entries] of Object.entries(adapters)) {
+  for (const entry of entries) {
+    const file = path.join('agent-clients', client, entry);
+    await cp(path.join(root, '..', file), path.join(stage, file));
+  }
+}
+const mcpExample = path.join('doc', 'antigravity', 'mcp_config.example.json');
+await cp(path.join(root, '..', mcpExample), path.join(stage, mcpExample));
 await cp(path.join(root, '..', 'LICENSE'), path.join(stage, 'LICENSE'));
 await cp(path.join(root, 'package-lock.json'), path.join(stage, 'npm-shrinkwrap.json'));
 delete manifest.scripts;

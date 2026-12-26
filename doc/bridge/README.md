@@ -15,9 +15,9 @@ This guide covers **0.5.0 with Protocol 3**. Use matching broker, viewer and ada
 
 ## Start here
 
-For a first run, follow the [Windows demo](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/README.md#try-it-on-windows-11). The examples below use the same operator PowerShell and its `$cli`, `$session` and `$view` variables.
+For help from your agent, copy the [installation prompt](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/v0.5.0/README.md#install-with-your-agent). For a manual trial, the [Windows walkthrough](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/v0.5.0/README.md#try-it-on-windows-11) provides the `$cli`, `$session` and `$view` variables used below.
 
-If you [built the 0.5.0 package](RELEASE.md#build-and-install-as-a-user), open PowerShell in the output folder. Install it in a fresh directory with Node.js 20 or newer.
+Download the `.tgz` and `SHA256SUMS.txt` from [v0.5.0](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.0) and check the SHA-256 digest, or [build the package](RELEASE.md#build-and-install-as-a-user). In the folder containing the tarball, install with Node.js 20 or later in a fresh prefix.
 
 ```powershell
 $prefix = Join-Path $env:LOCALAPPDATA 'VTB\install\0.5.0'
@@ -26,6 +26,8 @@ $cli = Join-Path $prefix 'node_modules\visible-terminal-bridge\src\cli.js'
 $env:VTB_RUNTIME_DIR = Join-Path $env:LOCALAPPDATA ("VTB\trial-" + [guid]::NewGuid().ToString('N'))
 node $cli info
 ```
+
+The three client adapters are in `<prefix>/node_modules/visible-terminal-bridge/agent-clients/`. [Choose your client](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/v0.5.0/README.md#connect-an-agent).
 
 Resume the Windows demo at `$session = node $cli new`. Keep the installed `$cli` path and this runtime. `info` can report `offline` before the broker starts. An authorized local `new` starts it automatically. Delegated clients need an operator to start it first.
 

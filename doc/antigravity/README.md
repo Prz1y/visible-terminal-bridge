@@ -4,6 +4,8 @@
 
 Antigravity starts a local MCP adapter over standard input and output. With its own credential, the adapter connects to the same VTB broker as your terminal window and other authorized clients. Test reading and handoff in the existing PowerShell session before giving Antigravity access to other shells.
 
+With a [release installation](../bridge/README.md#start-here), use `<prefix>/node_modules/visible-terminal-bridge/` as the root for the adapter paths below. Keep the installed `$cli`. Start the demo at `$session = node $cli new` and skip the source checkout and dependency installation.
+
 ## 1. Generate the MCP entry
 
 Follow the [Windows demo](../../README.md#try-it-on-windows-11) through the handoff. Leave the window open. In the original operator PowerShell at the repository root, use the existing `$cli`, `$session`, `$info` and `$view`.

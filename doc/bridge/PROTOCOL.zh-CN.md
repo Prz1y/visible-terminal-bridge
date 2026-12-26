@@ -4,6 +4,8 @@
 
 VTB 0.5.0 **仅支持协议 3**。Broker、查看器、CLI、MCP 服务和 SSH 中继都需要支持版本 3。协议 2 已停用。握手版本不匹配时返回 `UNSUPPORTED_VERSION`。[旧版升级步骤](RELEASE.zh-CN.md#升级到-050)
 
+协议 3 规定客户端与 VTB Broker 交换的消息。Agent 可以调用 CLI，也可以通过 stdio 调用 MCP 工具，适配器把请求转换为 VTB 操作。本地连接使用 Windows 命名管道或 Unix 域套接字，远程可用 [SSH 中继](REMOTE.zh-CN.md)传输 VTB 消息。在 PTY 里执行 `ssh` 则是登录测试机。MCP 和 VTB 各自协商协议版本。
+
 协议共有 36 个 RPC，包含 `hello`。`list` 的每项都含有 `createdBy`，记录创建时的认证身份 `principalId`、`displayName` 和 `role`。该历史身份在控制权交接后保持不变，独立于 `details`。当前控制者请查看记录中的 `control`。恢复会话时若来源未知则返回 `null`。
 
 `src/protocol.js` 定义方法、结果、错误和事件。可以在源码的 `bridge/` 目录或已安装的包根目录执行 `node src/schema.js`。源码还支持 `npm run --silent schema`。安装包包含 `protocol.schema.json`（draft 2020-12）。使用 `$defs["request.<method>"]`、`$defs["success.<method>"]`、`$defs.error` 和 `$defs.event`。按响应 ID 关联的原请求方法选择成功结果定义。运行时还检查状态、授权、平台、字节限制和字段之间的关系。

@@ -2,9 +2,9 @@
 
 **English** · [简体中文](RELEASE.zh-CN.md) · [What’s new in 0.5.0](CHANGELOG.md#050) · [Bridge guide](README.md)
 
-Build **VTB 0.5.0 (Protocol 3)** from `main`. The same package includes the broker, command-line tools, session manager and MCP adapter.
+Build **VTB 0.5.0 (Protocol 3)** from `main`. The package includes the broker, command-line tools, session manager, MCP adapter and client files for Codex, Google Antigravity and DeepSeek Harness.
 
-For a first look, you can [run directly from the source checkout](README.md#start-here). Building a tarball is useful when you want a separate installation with offline manuals.
+For a prebuilt package, [install from the release download](README.md#start-here). Check that `agent-clients/` is present under `node_modules/visible-terminal-bridge/`. If an earlier 0.5.0 archive lacks that directory, fetch the refreshed files and their checksums together.
 
 Use matching broker, adapter and viewer builds. Check
 [protocol features](PROTOCOL.md#protocol-3-feature-discovery), version and
@@ -35,9 +35,7 @@ package and the tarball. The build prints its integrity, file count and version.
 The archive includes a dependency shrinkwrap, license, runtime source,
 public JSON Schema, reference client and protocol guides. In a checkout,
 the manuals live in `doc/bridge/`. The packaging script copies them to
-the installed package root. Keep `doc/` beside `bridge/` when building
-from source. Test fixtures,
-working runtime files and developer dependencies are outside the archive.
+the installed package root. Keep `doc/` and `agent-clients/` beside `bridge/` when building from source. The package includes the public adapter files and the Antigravity MCP example. It excludes test fixtures, private adapter state and development dependencies.
 Publishing is a separate operator action.
 
 To install the tarball in a fresh user-owned prefix, replace the paths and

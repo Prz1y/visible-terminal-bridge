@@ -4,11 +4,11 @@
 
 The local DeepSeek Harness (DSH) bundle registers a filesystem skill and a stdio MCP client named `vtb`. The desktop profile sees tools such as `mcp__vtb__terminal_info`. The adapter uses a dedicated `dsh` identity with one conversation UUID per chat.
 
-The adapter was added to `main` after the `v0.5.0` tag. Get it from [agent-clients/deepseek-harness](../../agent-clients/deepseek-harness/). It works with the VTB 0.5.0 runtime and Protocol 3.
+Both downloads on the [VTB 0.5.0 release page](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.0) include [agent-clients/deepseek-harness](../../agent-clients/deepseek-harness/). The adapter uses VTB Protocol 3.
 
 ## Start the broker
 
-Use a fresh operator PowerShell with Node.js 24 or 26, npm and DeepSeek Harness installed. Run from the root of the current `main` checkout. Leave inherited VTB connection settings out of this shell. If you have already installed dependencies for this checkout, skip the first line.
+Use a fresh operator PowerShell with Node.js 24 or 26, npm and DeepSeek Harness installed. Leave inherited VTB connection settings out of this shell. Start in the source root or in `<prefix>/node_modules/visible-terminal-bridge/` after [installing the tarball](../bridge/README.md#start-here). Run the first line only for a source tree that needs dependencies.
 
 ```powershell
 npm.cmd ci --prefix .\bridge
@@ -18,7 +18,7 @@ node "$bundle\start.mjs"
 
 The first start creates a private runtime and a managed grant for sessions created by this client. Later starts reuse the binding. Expect `status` to be `ready`, `protocol` to be `3` and `agent` to be `dsh`. This broker starts independently of Codex and Antigravity. To join an existing session, use the [shared broker option](#use-a-shared-broker) instead.
 
-For a versioned installation, you can also copy the distributed adapter files into `<prefix>/agent-clients/deepseek-harness/` next to `<prefix>/node_modules/visible-terminal-bridge/`. Set `$bundle` to that adapter directory before running `node "$bundle\start.mjs"` and linking the plugin. The source layout uses the sibling `bridge/` tree. The installed layout uses the package under the same prefix. Keep the selected directory in place. Leave `.local/`, credentials, caches and session output out of copied files.
+The plugin resolves the runtime from the source tree or installed package. A standalone copy at `<prefix>/agent-clients/deepseek-harness/` can also use `<prefix>/node_modules/visible-terminal-bridge/`. Keep the linked directory in place. Finish active sessions before replacing or uninstalling it. Never copy `.local/`, credentials, caches or session output to another installation.
 
 ## Link the desktop plugin
 

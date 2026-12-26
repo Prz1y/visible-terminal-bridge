@@ -4,6 +4,8 @@
 
 Antigravity 通过标准输入输出启动本地 MCP 适配器。给它单独分配凭据后，适配器即可与终端窗口和其他获授权的客户端连接同一个 VTB Broker。先在已有 PowerShell 会话里验证读屏和交接，再按需开放其他 Shell。
 
+使用[发布包](../bridge/README.zh-CN.md#启动与安装)时，下面的适配文件路径从 `<安装目录>/node_modules/visible-terminal-bridge/` 算起。保留安装后的 `$cli`，从演示里的 `$session = node $cli new` 开始，跳过克隆和安装源码依赖的步骤。
+
 ## 1. 生成 MCP 配置
 
 先按[首页的 Windows 演示](../README.zh-CN.md#在-windows-11-上试一次)操作到交还控制权，保留演示窗口。在最初的 PowerShell 操作者窗口中执行下面的命令，当前目录为仓库根目录，沿用已有的 `$cli`、`$session`、`$info` 和 `$view`。

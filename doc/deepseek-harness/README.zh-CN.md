@@ -4,11 +4,11 @@
 
 DeepSeek Harness（DSH）通过本地插件加载一份 Skill 和名为 `vtb` 的 stdio MCP 客户端。桌面端会看到 `mcp__vtb__terminal_info` 等工具。适配器使用独立的 `dsh` 身份，每个对话单独使用一个 UUID。
 
-这套适配器在 `v0.5.0` 标签发布后加入 `main`。请从 [agent-clients/deepseek-harness](../../agent-clients/deepseek-harness/) 获取，配合 VTB 0.5.0 和协议 3 使用。
+[VTB 0.5.0 发布页](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.0)上的安装包和源码包都包含 [agent-clients/deepseek-harness](../../agent-clients/deepseek-harness/)，适配器使用 VTB 协议 3。
 
 ## 启动 Broker
 
-准备好 Node.js 24 或 26、npm 和 DeepSeek Harness。在当前 `main` 仓库根目录打开一个没有加载 VTB 连接配置的操作者 PowerShell。已经为这份源码装好依赖时可以跳过第一行。
+准备好 Node.js 24 或 26、npm 和 DeepSeek Harness，打开一个没有加载 VTB 连接配置的操作者 PowerShell。使用源码时在仓库根目录运行，使用[安装包](../bridge/README.zh-CN.md#启动与安装)时进入 `<安装目录>/node_modules/visible-terminal-bridge/`。只有源码尚未安装依赖时才需要执行第一行。
 
 ```powershell
 npm.cmd ci --prefix .\bridge
@@ -18,7 +18,7 @@ node "$bundle\start.mjs"
 
 首次启动会建立独立的私有运行目录和托管授权。默认只能访问由这个客户端创建的会话，再次启动时复用原绑定。预期结果为 `status` 等于 `ready`、`protocol` 等于 `3`、`agent` 等于 `dsh`。这个 Broker 与 Codex、Antigravity 的实例分开运行。如果要接入已有会话，直接看[共用已有 Broker](#共用已有-broker)。
 
-也可以把适配器的分发文件放到独立安装目录的 `<prefix>/agent-clients/deepseek-harness/`，与 `<prefix>/node_modules/visible-terminal-bridge/` 配套使用。将 `$bundle` 设为这个适配器目录，运行 `node "$bundle\start.mjs"` 后再链接插件。源码布局使用同一仓库的 `bridge/`，独立安装布局使用同一前缀下的安装包。链接后保留目录，不要复制 `.local/`、凭据、缓存和会话输出。
+插件可以直接使用源码目录或安装包内的运行程序。放在 `<安装目录>/agent-clients/deepseek-harness/` 的独立副本也可以使用同一目录下的 `node_modules/visible-terminal-bridge/`。链接后保留目录，替换或卸载前先结束活动会话。不要把 `.local/`、凭据、缓存或会话输出复制到其他安装目录。
 
 ## 链接桌面插件
 

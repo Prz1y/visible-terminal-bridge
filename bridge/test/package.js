@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, copyFile, mkdir, mkdtemp, readdir, readFile, realpath } from 'node:fs/promises';
+import { access, mkdtemp, readdir, readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -22,9 +22,10 @@ const pkg = JSON.parse(await run('scripts/package.js', stage));
 await run(npm, 'install', '--prefix', prefix, '--no-audit', '--no-fund', '--prefer-offline', pkg.path);
 const modules = join(prefix, 'node_modules');
 const installed = join(modules, 'visible-terminal-bridge');
-const clients = join(cwd, '..', 'agent-clients');
-for (const entry of ['codex/SKILL.md', 'codex/scripts/terminal.py', 'antigravity/visible-terminal-bridge/SKILL.md']) {
-  await access(join(clients, entry));
+const clients = join(installed, 'agent-clients');
+for (const entry of ['codex/SKILL.md', 'codex/scripts/terminal.py', 'codex/agents/openai.yaml',
+  'codex/references/native-terminal.md', 'antigravity/visible-terminal-bridge/SKILL.md']) {
+  assert.deepEqual(await readFile(join(clients, entry)), await readFile(join(cwd, '..', 'agent-clients', entry)));
 }
 const cli = join(installed, 'src', 'cli.js');
 const info = JSON.parse(await run(cli, 'info'));
@@ -47,7 +48,7 @@ for (const name of guides) {
 const schema = JSON.parse(await readFile(join(installed, 'protocol.schema.json'), 'utf8'));
 assert.ok(schema.$defs['request.hello'] && schema.$defs['request.subscribe']);
 assert.deepEqual(JSON.parse(await run(join(installed, 'src', 'schema.js'))), schema);
-const mcpExample = JSON.parse(await readFile(join(cwd, '..', 'doc', 'antigravity', 'mcp_config.example.json'), 'utf8'));
+const mcpExample = JSON.parse(await readFile(join(installed, 'doc', 'antigravity', 'mcp_config.example.json'), 'utf8'));
 const vtbServer = mcpExample?.mcpServers?.['visible-terminal-bridge'];
 assert.ok(vtbServer && typeof vtbServer.command === 'string' && vtbServer.command.length > 0);
 assert.ok(Array.isArray(vtbServer.args) && vtbServer.args.includes('mcp') && vtbServer.args.includes('--compact'));
@@ -62,14 +63,10 @@ assert.equal(started.runtimeId, info.runtimeId);
 env.VTB_BROKER_INSTANCE_ID = started.brokerInstanceId;
 let session;
 try {
-  // Copy only distributable adapter files. A developer's .local never enters the fixture.
-  const bundle = join(prefix, 'agent-clients', 'deepseek-harness');
-  await mkdir(join(bundle, 'skills'), { recursive: true });
-  await mkdir(join(bundle, 'locale'));
-  for (const file of ['package.json', 'client.mjs', 'start.mjs', 'stdio.mjs', 'cordis.patch.yml', 'icon.svg',
-    'locale/en.json', 'locale/zh.json', 'skills/visible-terminal-bridge.md']) {
-    await copyFile(join(clients, 'deepseek-harness', file), join(bundle, file));
-  }
+  // Use the installed adapter as shipped, with no files supplied by the checkout.
+  const bundle = join(clients, 'deepseek-harness');
+  await assert.rejects(access(join(bundle, '.local')), { code: 'ENOENT' });
+  for (const file of ['locale/en.json', 'locale/zh.json', 'icon.svg']) await access(join(bundle, file));
   const manifest = JSON.parse(await readFile(join(bundle, 'package.json'), 'utf8'));
   const patch = await readFile(join(bundle, manifest.dsh.bundle.patch), 'utf8');
   for (const entry of ['stdio', 'skill']) {
@@ -92,6 +89,7 @@ try {
     assert.ok(!reply.isError);
     const live = JSON.parse(reply.content[0].text);
     assert.equal(live.version, pkg.version);
+    assert.equal(await realpath(live.cliPath), await realpath(cli));
     assert.equal(live.protocol, 3);
     assert.equal(live.access.principalId, grant.principalId);
     assert.ok(live.access.requireConversation && live.compact && live.writeEnabled);

@@ -4,6 +4,8 @@
 
 Codex 可以通过本地 VTB CLI 或 MCP 适配器接入共享终端。[Codex Skill](../../agent-clients/codex/SKILL.md) 提供核对会话、申请控制权、发送输入和交还控制权的操作流程。多次工具调用可以继续使用同一个 SSH 或交互式硬件控制台。
 
+使用[发布包](../bridge/README.zh-CN.md#启动与安装)时，下面的适配文件路径从 `<安装目录>/node_modules/visible-terminal-bridge/` 算起。保留安装后的 `$cli`，从演示里的 `$session = node $cli new` 开始，跳过克隆和安装源码依赖的步骤。
+
 ## 1. 准备共享终端
 
 先按[首页的 Windows 演示](../README.zh-CN.md#在-windows-11-上试一次)操作到交还控制权，保留演示会话。以下命令在最初的 PowerShell 操作者窗口中执行，当前目录为仓库根目录。这个窗口里已经有 `$cli`、`$session`、`$info` 和 `$view`。

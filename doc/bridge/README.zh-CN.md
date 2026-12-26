@@ -17,9 +17,9 @@
 
 ## 启动与安装
 
-第一次使用，先跑一遍[首页的 Windows 演示](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/doc/README.zh-CN.md#在-windows-11-上试一次)。下文沿用最初的 PowerShell 窗口和其中的 `$cli`、`$session`、`$view`。
+可以直接把[安装提示词](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/v0.5.0/doc/README.zh-CN.md#让-agent-帮你安装)发给你的 Agent。手动试用时，[Windows 演示](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/v0.5.0/doc/README.zh-CN.md#在-windows-11-上试一次)会创建下文使用的 `$cli`、`$session` 和 `$view` 变量。
 
-如已从 `main` 分支[构建安装包](RELEASE.zh-CN.md#以普通用户构建并安装)，请在输出目录打开 PowerShell，用 Node.js 20 或更高版本安装到独立目录。
+从 [v0.5.0 发布页](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.0)下载 `.tgz` 和 `SHA256SUMS.txt` 并核对 SHA-256，也可以[自行构建安装包](RELEASE.zh-CN.md#以普通用户构建并安装)。在压缩包所在目录打开 PowerShell，使用 Node.js 20 或更高版本安装到新目录。
 
 ```powershell
 $prefix = Join-Path $env:LOCALAPPDATA 'VTB\install\0.5.0'
@@ -28,6 +28,8 @@ $cli = Join-Path $prefix 'node_modules\visible-terminal-bridge\src\cli.js'
 $env:VTB_RUNTIME_DIR = Join-Path $env:LOCALAPPDATA ("VTB\trial-" + [guid]::NewGuid().ToString('N'))
 node $cli info
 ```
+
+三套适配器都在 `<安装目录>/node_modules/visible-terminal-bridge/agent-clients/` 下。[选择要接入的客户端](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/v0.5.0/doc/README.zh-CN.md#接入-agent)。
 
 继续首页的 Windows 演示时，从 `$session = node $cli new` 开始，沿用刚才设置的 `$cli` 和运行目录。首次运行 `info` 时看到 `offline` 是正常的。本地操作者使用 `new` 可以自动启动 Broker。使用委派凭据的客户端需要先等操作者启动 Broker。
 

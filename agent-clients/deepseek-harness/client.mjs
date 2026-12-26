@@ -2,10 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Keep the adapter beside either the source tree or a versioned npm prefix.
-const checkout = new URL('../../bridge/', import.meta.url);
-const root = existsSync(new URL('package.json', checkout))
-  ? checkout : new URL('../../node_modules/visible-terminal-bridge/', import.meta.url);
+// The bundle can live in a checkout, inside the package, or beside node_modules.
+const base = new URL('../../', import.meta.url);
+const root = [new URL('bridge/', base), base, new URL('node_modules/visible-terminal-bridge/', base)]
+  .find(directory => {
+    const manifest = new URL('package.json', directory);
+    return existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).name === 'visible-terminal-bridge';
+  });
+if (!root) throw Error('Keep the DSH adapter under agent-clients beside the VTB runtime.');
 export const bridge = new URL('src/', root);
 const { isBindingFile } = await import(new URL('bindings.js', bridge));
 

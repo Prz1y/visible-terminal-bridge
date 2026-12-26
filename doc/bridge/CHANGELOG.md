@@ -24,6 +24,8 @@ Existing terminals cannot move to a new broker. Save the output you need and fin
 
 ### Working with an agent
 
+Both 0.5.0 archives include `agent-clients/` for Codex, Antigravity and DeepSeek Harness. The [project README](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/v0.5.0/README.md#install-with-your-agent) includes a prompt you can paste into your agent to install VTB.
+
 - **Check a command result.** With `history` permission, use [`line --capture` or `terminal_input.capture`](CLIENTS.md#capture-a-foreground-command) for a supported foreground command. Check `state`, then `exitCode` or `succeeded`. The reply includes up to 2 KiB per stream. Check `logsComplete` separately. Full logs stay on the adapter host.
 - **Choose the shell.** Capture supports Bash 5+, Windows PowerShell 5.1, PowerShell 7 and CMD, subject to each shell’s command restrictions. For a remote Bash prompt in a local SSH terminal, `ssh-bash` also needs an authorized SFTP alias for that same host and account. Ordinary interactive SSH needs no SFTP configuration.
 - **Inspect a handoff in one call.** `acquire --include-snapshot` or MCP `includeSnapshot: true` returns the current screen with the lease. Inspect unfinished input before sending anything. Text matching now follows soft wraps. `settleQuietMs` lets an agent wait briefly for a prompt to finish drawing after a match.
@@ -39,4 +41,4 @@ Existing terminals cannot move to a new broker. Save the output you need and fin
 
 The [SIT guide](SIT.md) covers SSH, UART, BMC Serial over LAN and a software loopback exercise. Your serial or SOL client manages the connection. Use [continuous output export](OUTPUT.md#drain-a-long-stream-locally) for an interactive console. Its PTY output is merged, even when individual shell commands support separate capture.
 
-[Compare the implementation with 0.4.0](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/compare/v0.4.0...f6fb1231d7e046fcb5e92b484cc9e4e0aa987858)
+[Compare the implementation with 0.4.0](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/compare/v0.4.0...v0.5.0)

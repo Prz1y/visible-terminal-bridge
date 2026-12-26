@@ -4,6 +4,8 @@
 
 VTB 0.5.0 supports **Protocol 3 only**. The broker, viewers, CLI, MCP server and SSH relay must agree on version 3. Protocol 2 is retired. An incompatible handshake returns `UNSUPPORTED_VERSION`. [Upgrade existing installations](RELEASE.md#upgrading-to-050).
 
+Protocol 3 defines the messages exchanged with the VTB broker. An agent can invoke the CLI or call MCP tools over stdio. The adapter translates those requests into VTB operations. Local connections use a Windows named pipe or Unix domain socket. A [remote relay](REMOTE.md) carries VTB messages over SSH. Running `ssh` inside the PTY instead connects the shell to a test host. The MCP version and VTB protocol version are negotiated independently.
+
 The 36 RPCs include `hello`. Each `list` entry includes `createdBy` with the authenticated `principalId`, `displayName` and `role` at creation. This historical identity stays the same across handoffs and is independent of `details`. Use the record's `control` for the current owner. Recovered sessions without a known creator return `null`.
 
 The `src/protocol.js` file

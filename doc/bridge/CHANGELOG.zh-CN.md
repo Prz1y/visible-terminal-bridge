@@ -24,6 +24,8 @@
 
 ### 与 Agent 协作
 
+0.5.0 安装包和源码包的 `agent-clients/` 目录均包含 Codex、Antigravity 和 DeepSeek Harness 三套适配器。可以把[项目首页的安装提示词](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/v0.5.0/doc/README.zh-CN.md#让-agent-帮你安装)复制给 Agent，由它完成安装。
+
 - **确认命令有没有跑完。** 有 `history` 权限时，可以用 [`line --capture` 或 `terminal_input.capture`](CLIENTS.zh-CN.md#采集前台命令)采集受支持的前台命令。先看 `state`，再看 `exitCode` 或 `succeeded`。标准输出和错误输出各返回最多 2 KiB 的预览。完整日志保存在运行适配器的电脑上，是否收齐单独看 `logsComplete`。
 - **按 Shell 选择采集方式。** 支持 Bash 5 及以上、Windows PowerShell 5.1、PowerShell 7 和 CMD，各自有命令限制。在本地 SSH 终端里采集远端 Bash 命令时，`ssh-bash` 还需要一个指向同一主机、同一账号的已授权 SFTP 别名。普通 SSH 交互不需要配置 SFTP。
 - **申请控制权时一并读屏。** 用 `acquire --include-snapshot` 或 MCP 的 `includeSnapshot: true` 可以在取得租约时读到当前画面。先看上一位操作者有没有留下半条命令，再决定下一步。提示文字被终端自动折行后仍可匹配，`settleQuietMs` 还能在匹配后等提示符显示完整。
@@ -39,4 +41,4 @@
 
 新增的 [SIT 实操指南](SIT.zh-CN.md)覆盖 SSH、UART、BMC 串口重定向（SOL）和无板卡软件回环。串口或 SOL 客户端负责连接设备。交互式控制台用[持续日志导出](OUTPUT.zh-CN.md#连续保存到本地)保留现场，采集到的 PTY 输出仍是合流的。
 
-[查看相对 0.4.0 的实现差异](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/compare/v0.4.0...f6fb1231d7e046fcb5e92b484cc9e4e0aa987858)
+[查看相对 0.4.0 的实现差异](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/compare/v0.4.0...v0.5.0)
