@@ -160,6 +160,30 @@ try {
   assert.equal((await read({ since: before.revision })).incremental, false);
   console.log('PASS alternate buffer round trip, resize round trip, bounded history and 32-frame cache retention/eviction');
 
+  if (process.platform === 'win32') {
+    // ConPTY keeps the old viewport at the top when a user drags the
+    // bottom edge. It can address a new blank row without erasing it first.
+    const win = new TerminalSession({ name: 'grow', program: 'synthetic', cols: 85, rows: 24 });
+    win.pty = { async resize() {} };
+    try {
+      win.enqueueOutput(Array.from({ length: 62 }, (_, n) => 'old prompt ' + n).join('\r\n'));
+      const small = await win.snapshot({ history: 3 });
+      await win.resize(85, 53);
+      const grown = await win.snapshot({ since: small.revision });
+      assert.equal(grown.incremental, false);
+      assert.equal(grown.cursor.row, 23);
+      assert.deepEqual(grown.lines, [...small.lines, ...Array(29).fill('')]);
+      assert.deepEqual((await win.snapshot({ history: 3 })).history, small.history);
+      win.enqueueOutput('\x1b[25;1H16');
+      const delta = await win.snapshot({ since: grown.revision });
+      assert.deepEqual(delta.changes, [{ row: 24, text: '16' }]);
+      assert.equal((await win.snapshot({ structured: true })).lines[24], '16');
+    } finally {
+      win.dispose();
+    }
+    console.log('PASS ConPTY height growth keeps history out of new rows and preserves the cursor and deltas');
+  }
+
   // Soft-wrapped rows join logically for matchCount and waitFor, while hard
   // line breaks remain separated. Bursts >8 frames retain afterRevision bases.
   await write('\x1b[3J\x1b[2J\x1b[H');
@@ -179,6 +203,40 @@ try {
   const wrapAfter = await read({ since: wrapBase.revision });
   assert.equal(wrapAfter.incremental, true);
   console.log('PASS soft-wrapped text matching across a burst of screen updates');
+
+  // All three packets can arrive before xterm's first parser turn. A
+  // transient marker must still be observable before the next repaint.
+  const burst = new TerminalSession({ name: 'burst', program: 'synthetic', cols: 120, rows: 29 });
+  try {
+    const revisions = [];
+    const parse = burst.terminal.write.bind(burst.terminal);
+    let submitted = 0, queuedAtFirstParse;
+    burst.terminal.write = (chunk, callback) => {
+      submitted++;
+      parse(chunk, () => {
+        queuedAtFirstParse ??= submitted;
+        callback();
+      });
+    };
+    burst.on('screen', () => revisions.push(burst.revision));
+    const seen = burst.observeScreen({ text: 'READY', timeoutMs: 2000 }, 0);
+    burst.enqueueOutput('\x1b[38;2;0;144;255mREA');
+    burst.enqueueOutput('DY');
+    burst.enqueueOutput('\r\x1b[2Knext');
+    const middle = burst.snapshot();
+    burst.enqueueOutput('\r\x1b[2Klast');
+    const marker = await seen;
+    assert.equal(marker.reason, 'matched');
+    assert.equal(marker.snapshot.lines[0], 'READY');
+    assert.equal((await middle).lines[0], 'next');
+    assert.equal((await burst.snapshot()).lines[0], 'last');
+    assert.deepEqual(revisions, [1, 2, 3, 4]);
+    assert.equal(burst.pendingBytes, 0);
+    assert.equal(queuedAtFirstParse, 3);
+    console.log('PASS fragmented truecolor paints share a parser turn without crossing reads or losing transient matches');
+  } finally {
+    burst.dispose();
+  }
 
   const fast = reader(), slow = reader();
   const { subscriptionId, snapshot } = await subscribe(fast, session);

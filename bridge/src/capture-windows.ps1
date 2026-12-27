@@ -12,6 +12,42 @@ if ($_vtbMarker -notmatch '^[a-f0-9]{20}$' -or ![IO.File]::Exists([IO.Path]::Com
     throw 'VTB capture storage unavailable'
 }
 
+# Collapse only this invocation's complete, still visible console echo.
+# Preserve the prompt, the literal command and every byte of program output.
+# A different host, a resize, or an incomplete echo leaves the screen alone.
+function Show-VtbCommand([string]$line) {
+    try {
+        $body = $_vtbBody.Ast.Extent.Text
+        $expected = "& { . '$($PSCommandPath.Replace("'", "''"))' $body '$($_vtbDir.Replace("'", "''"))' '$_vtbMarker' '$($_vtbNode.Replace("'", "''"))' }"
+        if (!$expected.Equals($line, [StringComparison]::Ordinal) -or [Console]::IsOutputRedirected) { return }
+        $ui = $Host.UI.RawUI
+        $pos = $ui.CursorPosition
+        $size = $ui.BufferSize
+        if ($pos.X -ne 0 -or $pos.Y -lt 1 -or $size.Width -lt 2) { return }
+        $right = $size.Width - 1
+        $bottom = $pos.Y - 1
+        $top = [Math]::Max(0, $bottom - [int][Math]::Ceiling(2 * $line.Length / $size.Width))
+        $cells = $ui.GetBufferContents([System.Management.Automation.Host.Rectangle]::new(0, $top, $right, $bottom))
+        $index = $line.Length - 1
+        :rows for ($y = $bottom; $y -ge $top; $y--) {
+            for ($x = $right; $x -ge 0; $x--) {
+                $cell = $cells[($y - $top), $x]
+                if ($cell.BufferCellType -eq 'Trailing') { continue }
+                if ($index -eq $line.Length - 1 -and $y -eq $bottom -and $cell.Character -eq ' ') { continue }
+                if ($cell.Character -cne $line[$index]) { return }
+                if (--$index -lt 0) { break rows }
+            }
+        }
+        if ($index -ge 0 -or !$pos.Equals($ui.CursorPosition) -or !$size.Equals($ui.BufferSize)) { return }
+        if (!$Host.UI.SupportsVirtualTerminal -or $y -lt $ui.WindowPosition.Y) { return }
+        $esc = [char]27
+        $start = "$esc[$($y - $ui.WindowPosition.Y + 1);$($x + 1)H"
+        [Console]::Write($start + "$esc[K" + ("$esc[E$esc[K" * ($bottom - $y)) + $start)
+        $Host.UI.WriteLine($body.Substring(2, $body.Length - 4))
+    } catch { return }
+}
+Show-VtbCommand $MyInvocation.Line
+
 # The adapter checks the input before submission. Check the actual PowerShell
 # parse as well, including interpolated expressions inside quoted arguments.
 function Assert-VtbCaptureScalar($_vtbElement) {
@@ -145,8 +181,8 @@ try {
     }
 }
 $_vtbStatus = Microsoft.PowerShell.Utility\ConvertTo-Json -Compress -InputObject @{
-    exitCode=$null; succeeded=($_vtbState.ok -and !$_vtbState.hadError); complete=$_vtbState.complete
+    exitCode=$null; succeeded=($_vtbState.ok -and !$_vtbState.hadError); complete=$_vtbState.complete; marker=$_vtbMarker
 }
-[IO.File]::WriteAllText([IO.Path]::Combine($_vtbDir, 'status.json'), $_vtbStatus, $_vtbUtf)
-$Host.UI.WriteLine()
-$Host.UI.WriteLine('VTB' + $_vtbMarker)
+$_vtbTemporary = [IO.Path]::Combine($_vtbDir, 'status.tmp')
+[IO.File]::WriteAllText($_vtbTemporary, $_vtbStatus, $_vtbUtf)
+[IO.File]::Move($_vtbTemporary, [IO.Path]::Combine($_vtbDir, 'status.json'))

@@ -560,6 +560,12 @@ try {
   const failed = await cli('line', secondSession, '--lease', secondLease, '--text', 'exit 17', '--until-exit');
   assert.equal(failed.reason, 'session-exited');
   assert.equal(failed.snapshot.exit.exitCode, 17);
+  // Retrying close on an exited PTY records intent without rewriting its cause.
+  const afterExit = await mcpCall('terminal_close', { session: secondSession });
+  assert.equal(afterExit.closeRequested, true);
+  assert.equal(afterExit.pending, false);
+  assert.equal(afterExit.status, 'exited');
+  assert.deepEqual(afterExit.exit, failed.snapshot.exit);
   if (views) await eventually(() => gone(views.tab.viewerPid), 'WT tab viewer exit');
   console.log(`PASS independent ${windows ? 'Windows CMD' : 'Unix shell'} lease and immediate nonzero exit observation`);
   await cli('stop');

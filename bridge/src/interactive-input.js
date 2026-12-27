@@ -42,8 +42,8 @@ function checkScreen(screen, params, principalId) {
 async function watch(client, input, guided) {
   const guard = {};
   let subscriptionId;
-  // Retain only wrap flags and their revision, not observed terminal text.
-  // The input receipt supplies the text against which a prompt is checked.
+  // Guided replies retain only wrap flags and their revision. The input
+  // receipt supplies the text against which a prompt is checked.
   const updateWrap = snapshot => {
     if (snapshot.grid) {
       guard.wrap = { revision: snapshot.revision, rows: snapshot.grid.map(row => row.wrapped) };
@@ -61,6 +61,12 @@ async function watch(client, input, guided) {
       guard.stopped ??= 'handoff';
     }
     if (guided && event.snapshot) updateWrap(event.snapshot);
+    if (!guided && !guard.stopped && event.snapshot) {
+      const { revision, cursor, changes, lines } = event.snapshot;
+      // A delta may omit the cursor row. Do not infer a prompt from old text.
+      const cursorLine = lines?.[cursor.row] ?? changes?.find(change => change.row === cursor.row)?.text;
+      guard.paint = { at: performance.now(), revision, cursorLine };
+    }
   };
   const onClose = () => { guard.stopped ??= 'disconnected'; };
   const close = async () => {
@@ -132,8 +138,7 @@ export async function assistedInput(client, params, { compact, signal } = {}) {
       'OPERATION_CONFLICT', 'Inspect the previous submission. Do not replay this operation.');
     if (capture) {
       const { captureCommand } = await import('./capture.js');
-      result = await captureCommand(client, input, { capture, timeoutMs, signal,
-        program: guard.snapshot.program, interrupted: () => guard.stopped });
+      result = await captureCommand(client, input, { capture, timeoutMs, signal, guard });
     } else {
       result = await guidedInput(client, input, replies, { compact, signal, timeoutMs, guard });
     }

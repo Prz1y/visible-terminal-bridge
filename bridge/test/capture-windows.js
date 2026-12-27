@@ -43,6 +43,8 @@ if (process.platform !== 'win32') {
   if (!pwsh) console.log('SKIP PowerShell 7 (pwsh.exe absent)');
   const native = code => `node.exe -e "${code}"`;
   try {
+    await exec(process.execPath, ['test/windows-status-fixture.mjs'], { cwd, env, windowsHide: true, timeout: 15000 });
+    console.log('PASS incomplete, mismatched and late status cannot confirm a Windows capture');
     for (const [program, capture, label] of selected) {
       const ps = capture === 'powershell';
       const { id: session } = await cli('new', '--program', program, '--capture-output', '--cwd', cwd, '--', ...(ps ? ['-NoLogo', '-NoProfile'] : ['/d', '/q', '/v:off']));
@@ -79,6 +81,30 @@ if (process.platform !== 'win32') {
       completed(failed, 7, false);
       assert.equal(failed.stdout, '');
       assert.equal(failed.stderr, '');
+      const transcript = async () => {
+        const { lines, history } = await call('snapshot', { ...binding, history: 1000, compact: false });
+        return [...history, ...lines].join('');
+      };
+      const echo = await transcript();
+      assert.doesNotMatch(echo, /VTB[a-f0-9]{20}/u);
+      if (ps) {
+        assert.doesNotMatch(echo, /capture-windows\.ps1/u);
+        assert.ok(echo.includes('process.exit(7)'));
+      }
+      // An application may itself print a marker-like value. Preserve it
+      // literally, and never use that text or an idle screen as exit proof.
+      const literal = 'VTB0123456789abcdef0123';
+      const lookalike = await mcp(native("process.stdout.write('VTB'+'0123456789abcdef0123')"));
+      completed(lookalike, 0, true);
+      assert.equal(lookalike.stdout, literal);
+      assert.ok((await transcript()).includes(literal));
+      const delayed = await mcp(native("setTimeout(()=>console.log('late-'+'complete'),1500)"),
+        { observe: { timeoutMs: 300 } });
+      assert.equal(delayed.state, 'unknown', label);
+      assert.equal(delayed.reason, 'timeout', label);
+      assert.equal(delayed.logsComplete, false);
+      assert.ok((await call('wait', { ...binding, text: 'late-complete', timeoutMs: 8000 })).matched);
+      console.log(`PASS ${label}: visible command, no generated status line, literal output and bounded timeout`);
       const warning = await mcp(native("process.stdout.write(process.env.VTB_TEST_CONTEXT);process.stderr.write('warning')"));
       completed(warning, 0, true);
       assert.equal(warning.stdout, 'preserved');
@@ -265,7 +291,23 @@ if (process.platform !== 'win32') {
       }
       console.log(`PASS ${label}: CLI and MCP, native statuses, independent streams, full Unicode logs, bounded previews, inherited context, live output and Ctrl+C`);
       observer.socket.destroy();
-      await call('release', { ...binding, lease: base.lease });
+      const human = await peer();
+      await human.call('hello', { ...hello, role: 'human' });
+      const { viewId } = await human.call('attach', { session, cols: 100, rows: 30 });
+      const pending = mcp(native("console.log('take-'+'start');setTimeout(()=>console.log('take-'+'end'),1300)"));
+      assert.ok((await human.call('wait', { session, text: 'take-start', timeoutMs: 8000 })).matched);
+      await human.call('human-takeover', { viewId });
+      const handed = await pending;
+      assert.equal(handed.reason, 'handoff');
+      assert.equal(handed.state, 'unknown');
+      for (const field of ['stdout', 'stderr', 'logs', 'cursorLine']) assert.equal(handed[field], undefined);
+      await call('input', { ...base, keys: ['ctrl-c'] }, 'LEASE_REVOKED');
+      assert.ok((await human.call('wait', { session, text: 'take-end', timeoutMs: 8000 })).matched);
+      await human.call('human-grant', { viewId });
+      await human.call('detach', { viewId });
+      const resumedLease = await call('acquire', { ...binding, includeSnapshot: true });
+      await call('release', { ...binding, lease: resumedLease.lease });
+      console.log(`PASS ${label}: handoff while waiting for local status stops disclosure and preserves the process`);
       await cli('close', session);
     }
   } finally {

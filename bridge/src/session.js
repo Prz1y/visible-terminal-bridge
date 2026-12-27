@@ -1,7 +1,7 @@
 import { ScreenState, styledLine, textLine } from './screen.js';
 import { EventEmitter } from 'node:events';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { startPty } from './pty.js';
+import { startPty, windowsPty } from './pty.js';
 import { SessionInput } from './input.js';
 import { OutputBuffer } from './output.js';
 import xterm from '@xterm/headless';
@@ -83,7 +83,10 @@ export class TerminalSession extends EventEmitter {
       }
     });
     this.revision = 0;
-    this.terminal = new Terminal({ cols, rows, scrollback: 1000, allowProposedApi: true });
+    // ConPTY grows downwards. Pulling rows out of scrollback puts stale
+    // text under subsequent cursor-addressed writes from the Windows host.
+    this.terminal = new Terminal({ cols, rows, scrollback: 1000, allowProposedApi: true,
+      ...(windowsPty && { windowsPty }) });
     this.pending = Promise.resolve();
     this.pendingBytes = 0;
     this.outputPaused = false;
@@ -145,6 +148,21 @@ export class TerminalSession extends EventEmitter {
     });
   }
 
+  // xterm drains consecutive writes in order on one timer. Give each packet
+  // its own revision, but only start a new queue after a reader, input or
+  // resize takes a checkpoint. Later bytes must not overtake that checkpoint.
+  #parsed;
+  #parseAfter;
+
+  get pending() {
+    this.#parseAfter = this.#parsed;
+    return this.#parsed;
+  }
+
+  set pending(checkpoint) {
+    this.#parsed = this.#parseAfter = checkpoint;
+  }
+
   enqueueOutput(data) {
     if (this.output && !this.isPrivate()) this.output.append(data);
     if (this.privateView) this.privateView.freshOutput = true;
@@ -154,8 +172,8 @@ export class TerminalSession extends EventEmitter {
       this.pty.pause();
       this.outputPaused = true;
     }
-    this.pending = this.pending.then(() => new Promise(resolve => this.terminal.write(data, resolve)))
-      .then(() => {
+    this.#parsed = this.#parseAfter.then(() => new Promise(resolve => {
+      this.terminal.write(data, () => {
         this.pendingBytes -= bytes;
         this.revision++;
         if (this.outputPaused && this.pendingBytes < MAX_PENDING_OUTPUT / 4) {
@@ -164,7 +182,9 @@ export class TerminalSession extends EventEmitter {
         }
         this.emit('screen');
         this.scheduleFrame();
+        resolve();
       });
+    }));
   }
 
   info() {

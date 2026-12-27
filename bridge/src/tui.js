@@ -591,6 +591,8 @@ export async function browse(client, state, {
     process.off('SIGINT', quit);
     process.off('SIGTERM', quit);
     input.pause();
+    // On Windows, let stdin finish pausing before restoring the console mode.
+    if (process.platform === 'win32' && input === process.stdin) await new Promise(resolve => setImmediate(resolve));
     input.setRawMode(raw);
     output.write(reset + '\x1b[?2004l\x1b[?7h\x1b[?25h\x1b[?1049l');
     // The request may still be installing a feed. Closing this connection

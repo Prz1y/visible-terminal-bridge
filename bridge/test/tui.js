@@ -590,7 +590,8 @@ await isolated(async ({ env, peer, hello, file, info }) => {
   const { lease } = await admin.call('acquire', { session, agent: 'Writer', ttlMs: 60000 });
   const tty = new xterm.Terminal({ cols: 110, rows: 24, allowProposedApi: true });
   let exit;
-  const app = startPty({ program: process.execPath, args: ['src/tui.js'], cols: tty.cols, rows: tty.rows, cwd, env },
+  const args = process.platform === 'win32' ? ['--require', './test/windows-tty-pause.cjs', 'src/tui.js'] : ['src/tui.js'];
+  const app = startPty({ program: process.execPath, args, cols: tty.cols, rows: tty.rows, cwd, env },
     data => tty.write(data), result => { exit = result; });
   await app.started;
   function screen() {

@@ -576,6 +576,8 @@ export async function attachTerminal(client, session, viewId, { input = process.
     if (view) {
       view.copy = null;
       input.pause();
+      // On Windows, let stdin finish pausing before restoring the console mode.
+      if (process.platform === 'win32' && input === process.stdin) await new Promise(resolve => setImmediate(resolve));
       input.setRawMode(originalRawMode);
       output.write(RESET_VIEW);
     }

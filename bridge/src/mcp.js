@@ -195,7 +195,7 @@ export async function runMcp(args = []) {
       inputSchema: named('release'),
     }, (params, extra) => call('release', params, extra));
     register('terminal_close', {
-      description: 'Close only with user authorization, exact UUID, confirm=true and current lease. Check pending and status. The PTY exit code may reflect shutdown.',
+      description: 'Requires user authorization, exact UUID, confirm=true and current lease. closeRequested records intent. Check pending and status. exit.exitCode is the raw PTY status. Even 1 can result from shutdown.',
       inputSchema: contract.close.params.omit({ agent: true }).shape,
       annotations: { destructiveHint: true, idempotentHint: true },
     }, (params, extra) => call('close', { ...params, agent }, extra));

@@ -47,6 +47,8 @@ const HELP = `Visible Terminal Bridge
   release SESSION --lease LEASE          Release agent control
   close SESSION                          Local operator close
   close SESSION_ID --confirm --stdin     Delegated agent close with piped lease
+                                         closeRequested records intent. Check pending and status.
+                                         exit.exitCode is the raw PTY code. Shutdown can produce 1.
   forget SESSION_ID                      Discard one exited or lost session and screen
   stop                                   Stop the broker after sessions exit
   mcp [--compact] [--allow-write] [--auto-attach] [--agent NAME] [--default-cwd DIR]

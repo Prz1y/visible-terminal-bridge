@@ -2,10 +2,16 @@
 // concurrently, forwarding their text to the original console and saving UTF-8
 // files before publishing the process status. No new window or shell policy.
 import { spawn } from 'node:child_process';
-import { open, access, writeFile } from 'node:fs/promises';
+import { open, access, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 
 const [directory, marker, encoded] = process.argv.slice(2);
+
+async function publish(status) {
+  const file = path.join(directory, 'status.tmp');
+  await writeFile(file, JSON.stringify({ ...status, marker }), { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+  await rename(file, path.join(directory, 'status.json'));
+}
 
 // If the view disconnects, callback errors are handled by each display write.
 // The accompanying stream error events must not terminate the capture runner
@@ -77,9 +83,7 @@ async function run() {
     await stderr.writeFile(message, 'utf8');
     await stderr.close();
     await display(process.stderr, message).catch(() => {});
-    await writeFile(path.join(directory, 'status.json'), JSON.stringify({ exitCode: null, succeeded: false, complete: true }),
-      { encoding: 'utf8', mode: 0o600, flag: 'wx' });
-    await display(process.stdout, '\nVTB' + marker + '\n');
+    await publish({ exitCode: null, succeeded: false, complete: true });
     process.exitCode = 1;
     return;
   }
@@ -106,8 +110,8 @@ async function run() {
     ]);
     const status = { exitCode: failure ? null : exitCode, succeeded: !failure && exitCode === 0, complete: outComplete && errComplete };
     if (!status.complete) await display(process.stderr, '\nVTB capture: an output stream could not be saved as complete text.\n').catch(() => {});
-    await writeFile(path.join(directory, 'status.json'), JSON.stringify(status), { encoding: 'utf8', mode: 0o600, flag: 'wx' });
-    await display(process.stdout, '\nVTB' + marker + '\n');
+    await display(process.stdout, '\n').catch(() => {});
+    await publish(status);
     process.exitCode = failure || exitCode === null ? 1 : exitCode;
   } finally {
     process.removeListener('SIGINT', interrupt);

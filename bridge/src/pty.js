@@ -8,8 +8,10 @@ import { BridgeError, requireValue } from './errors.js';
 import { userEnvironment } from './secrets.js';
 
 const windows = process.platform === 'win32';
+const buildNumber = windows ? Number(os.release().split('.')[2]) : undefined;
 // Earlier builds silently select winpty and its PID-based kill fallback.
-export const ptyBackend = windows ? (Number(os.release().split('.')[2]) >= 18309 ? 'conpty' : null) : 'unix';
+export const ptyBackend = windows ? (buildNumber >= 18309 ? 'conpty' : null) : 'unix';
+export const windowsPty = ptyBackend === 'conpty' ? { backend: ptyBackend, buildNumber } : undefined;
 
 const failures = {
   write: ['PTY_WRITE_FAILED', 'Could not submit terminal input. Check the session before retrying.'],

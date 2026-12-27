@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { mkdir, open, writeFile } from 'node:fs/promises';
+import { mkdir, open, stat, writeFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import path from 'node:path';
 import { BridgeError, requireValue } from './errors.js';
 import { runtimeDirectory, verifyPath } from './ipc.js';
@@ -27,7 +28,7 @@ async function tail(file) {
   }
 }
 
-async function readReceipt(directory) {
+async function readReceipt(directory, expectedMarker) {
   const file = path.join(directory, 'status.json');
   if (!await verifyPath(file, 'file', true)) return;
   const handle = await open(file, 'r');
@@ -37,7 +38,9 @@ async function readReceipt(directory) {
     const data = Buffer.alloc(size);
     const { bytesRead } = await handle.read(data, 0, size, 0);
     requireValue(bytesRead === size, 'INVALID_RECEIPT', 'The command status changed during the read.');
-    const { exitCode, succeeded, pipeline, complete } = JSON.parse(data.toString('utf8'));
+    const { exitCode, succeeded, pipeline, complete, marker } = JSON.parse(data.toString('utf8'));
+    requireValue(expectedMarker === undefined || marker === expectedMarker && typeof succeeded === 'boolean',
+      'INVALID_RECEIPT', 'The status does not confirm this command.');
     requireValue((Number.isSafeInteger(exitCode) || exitCode === null) &&
       (succeeded === undefined || typeof succeeded === 'boolean') && typeof complete === 'boolean',
     'INVALID_RECEIPT', 'No confirmed command status.');
@@ -53,7 +56,7 @@ async function readReceipt(directory) {
   }
 }
 
-async function collect(result, directory, remote, interrupted) {
+async function collect(result, directory, remote, interrupted, expectedMarker) {
   let logError;
   const failed = error => { logError ??= error instanceof BridgeError ? error.code : 'INCOMPLETE_LOG'; };
   await verifyPath(directory, 'directory');
@@ -66,10 +69,24 @@ async function collect(result, directory, remote, interrupted) {
   }
   if (interrupted()) return;
   try {
-    const status = await readReceipt(directory);
+    // A Windows helper can publish just after the observation deadline.
+    // Do not let a later log read turn that timeout into a completion.
+    const status = expectedMarker && result.reason === 'timeout' ? undefined : await readReceipt(directory, expectedMarker);
+    if (expectedMarker && result.reason !== 'timeout') {
+      requireValue(status?.state === 'completed', 'INVALID_RECEIPT', 'Missing command status.');
+      result.reason = 'matched';
+    }
     if (status) Object.assign(result, status);
     else if (result.reason === 'matched') failed(new BridgeError('INVALID_RECEIPT', 'Missing command status.'));
   } catch (error) {
+    if (expectedMarker) {
+      // Never advertise a matching prompt or preview uncorrelated streams.
+      result.logError = error instanceof BridgeError ? error.code : 'INVALID_RECEIPT';
+      result.reason = result.logError;
+      result.settled = false;
+      delete result.cursorLine;
+      return;
+    }
     failed(error);
   }
   for (const name of ['stdout', 'stderr']) {
@@ -95,15 +112,44 @@ async function collect(result, directory, remote, interrupted) {
   }
 }
 
-export async function captureCommand(client, input, { capture, timeoutMs, signal, program, interrupted }) {
+// Windows helpers atomically publish a local status file. The passive screen
+// subscription provides prompt timing only. Never acknowledge a new lease or
+// treat a quiet screen as command completion.
+async function waitForStatus(result, guard, deadline, signal) {
+  const file = path.join(result.logs, 'status.json');
+  let published;
+  for (;;) {
+    if (guard.stopped || signal?.aborted) return;
+    if (!published && performance.now() < deadline && await stat(file).then(item => item.isFile(), () => false)) {
+      const observed = performance.now();
+      if (observed < deadline) published = observed;
+    }
+    const { paint } = guard;
+    const now = performance.now();
+    const settled = Boolean(published && paint && paint.revision > result.beforeRevision &&
+      now - Math.max(published, paint.at) >= 120);
+    if (settled || now >= deadline) {
+      if (!published) result.reason = 'timeout';
+      result.revision = paint?.revision ?? result.beforeRevision;
+      result.settled = settled;
+      if (settled && paint.cursorLine) result.cursorLine = paint.cursorLine;
+      return;
+    }
+    await delay(Math.min(40, deadline - now));
+  }
+}
+
+export async function captureCommand(client, input, { capture, timeoutMs, signal, guard }) {
+  const interrupted = () => guard.stopped || signal?.aborted;
   const { session, operationId, line } = input;
-  const shell = path.basename(program).toLowerCase().replace(/\.exe$/, '');
+  const shell = path.basename(guard.snapshot.program).toLowerCase().replace(/\.exe$/, '');
+  const windows = capture === 'cmd' || capture === 'powershell';
   const remoteBash = capture === 'ssh-bash';
   const local = capture === 'powershell' ? ['pwsh', 'powershell'].includes(shell) : capture === shell;
   requireValue(remoteBash || local && ['bash', 'cmd', 'powershell'].includes(capture),
     'CAPTURE_UNAVAILABLE', 'Choose the launched local shell, or ssh-bash for a confirmed remote Bash prompt.');
   requireValue(client.hello.access.permissions.includes('history'), 'FORBIDDEN', 'Capturing logs requires history access.');
-  requireValue(client.hello.capabilities.includes('wait.fresh'), 'CAPABILITY_UNAVAILABLE', 'Fresh marker observation required.');
+  requireValue(windows || client.hello.capabilities.includes('wait.fresh'), 'CAPABILITY_UNAVAILABLE', 'Fresh marker observation required.');
   const directory = path.join(runtimeDirectory, 'command-' + session.toLowerCase() + '-' + operationId.toLowerCase());
   await verifyPath(runtimeDirectory, 'directory');
   try {
@@ -127,21 +173,27 @@ export async function captureCommand(client, input, { capture, timeoutMs, signal
       command = await windowsCommand(capture, line, directory, marker);
       await writeFile(path.join(directory, 'ready'), '', { mode: 0o600, flag: 'wx' });
     }
-    requireValue(!signal?.aborted && !interrupted(), 'DISCONNECTED', 'Control changed or cancelled before submission.');
+    requireValue(!interrupted(), 'DISCONNECTED', 'Control changed or cancelled before submission.');
     pending = true;
-    const observe = { text: 'VTB' + marker, timeoutMs };
-    if (client.hello.capabilities.includes('input.settleQuietMs')) observe.settleQuietMs = 120;
+    const deadline = performance.now() + timeoutMs;
+    const observe = windows ? undefined : { text: 'VTB' + marker, timeoutMs };
+    if (observe && client.hello.capabilities.includes('input.settleQuietMs')) observe.settleQuietMs = 120;
     const receipt = await client.request('input', {
       ...input, line: command, observe,
     }, timeoutMs + 3000);
     result.submitted = true;
-    result.beforeRevision = receipt.beforeRevision;
-    result.revision = receipt.snapshot.revision;
-    result.reason = receipt.reason;
-    if (receipt.settled !== undefined) result.settled = receipt.settled;
-    if (receipt.snapshot.control.generation !== input.generation || receipt.snapshot.private ||
-        receipt.snapshot.control.owner !== 'agent' ||
-        receipt.snapshot.control.principalId !== client.hello.access.principalId || interrupted()) {
+    if (windows) {
+      result.beforeRevision = receipt.revision;
+      await waitForStatus(result, guard, deadline, signal);
+    } else {
+      result.beforeRevision = receipt.beforeRevision;
+      result.revision = receipt.snapshot.revision;
+      result.reason = receipt.reason;
+      if (receipt.settled !== undefined) result.settled = receipt.settled;
+    }
+    const screen = receipt.snapshot;
+    if (interrupted() || screen && (screen.control.generation !== input.generation || screen.private ||
+        screen.control.owner !== 'agent' || screen.control.principalId !== client.hello.access.principalId)) {
       result.reason = 'handoff';
       delete result.logs;
     } else {
@@ -150,7 +202,7 @@ export async function captureCommand(client, input, { capture, timeoutMs, signal
         if (line) result.cursorLine = line;
       }
       try {
-        await collect(result, directory, remote, interrupted);
+        await collect(result, directory, remote, interrupted, windows ? marker : undefined);
       } catch (error) {
         result.logsComplete = false;
         result.logError = error instanceof BridgeError ? error.code : 'INCOMPLETE_LOG';

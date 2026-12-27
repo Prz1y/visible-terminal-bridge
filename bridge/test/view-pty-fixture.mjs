@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { startPty as native } from '../src/pty.js';
+export { windowsPty } from '../src/pty.js';
 
 // Delay only the startup acknowledgement for chosen test processes. This
 // lets the independent client disconnect or revoke before view launch
