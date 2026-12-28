@@ -1,0 +1,57 @@
+# Visible Terminal Bridge for Antigravity
+
+The `vtb` skill keeps one direct connection to a local VTB broker per conversation. It uses Antigravity's command and task tools. The plugin registers no MCP server.
+
+## Install
+
+1. Use a VTB installation with `agent-clients/direct.mjs`, a running Protocol 3 broker and a dedicated `antigravity` agent grant. Keep the selector file and credentials outside the plugin directory. Check the assignment from the VTB root with the local Node.js runtime.
+
+   ```sh
+   node ./agent-clients/direct.mjs --client antigravity --env-file "<absolute path to antigravity.env>" --once
+   ```
+
+   For a managed grant, replace `--env-file` and its argument with `--binding "<absolute binding path>"`. Verify `health.status` is `ready`, `access.role` is `agent` and `access.displayName` is `antigravity`.
+2. From the VTB root, run the following commands with the [Antigravity CLI](https://antigravity.google/docs/plugins/).
+
+   ```sh
+   agy plugin validate --strict ./agent-clients/antigravity/plugin
+   agy plugin install ./agent-clients/antigravity/plugin
+   agy plugin list --json
+   ```
+
+   On Windows, run the install from the physical directory. Antigravity CLI 1.6.4 can fail to copy a plugin through a directory junction. For manual installation, copy the contents of `agent-clients/antigravity/plugin/` into a new `.agents/plugins/visible-terminal-bridge/` directory in your workspace or `~/.gemini/config/plugins/visible-terminal-bridge/` for your account.
+3. Open a new conversation. Give the agent the absolute VTB root and the assigned selector path. Choose the plugin's `vtb` skill and ask it to list active sessions and who controls each one. Verify the broker and grant before requesting input.
+
+## Use the built-in Terminal
+
+For interactive work in the Windows Antigravity App, keep the intended conversation in the foreground. Use the Software Engineering layout. The helper can open a terminal from [Overview or New Tab](https://antigravity.google/docs/side-panel/) or use the bottom panel’s New Terminal action. It uses Python 3, `pywinauto` with its Win32 dependencies, and the Windows console utilities included with VTB. The Antigravity CLI has no equivalent desktop tab.
+
+Use the agent grant to select the exact running session. Opening a viewer requires `read` and `open`. Give the human viewer a separate managed `antigravity-viewer` binding with `read`, `attach` and `human-input` in the intended session scope. Keep the existing takeover preference. For a metadata and agent grant check without touching the desktop, run the following from the VTB root.
+
+```sh
+python -B ./agent-clients/antigravity/plugin/skills/vtb/scripts/panel.py --root "<absolute VTB root>" --node "<absolute node.exe>" --cli "<installed src/cli.js>" --env-file "<antigravity.env>" --binding "<human binding>" --session UUID --broker-instance UUID --agy-prefix ctrl-shift-f12 --check
+```
+
+For an agent binding, replace `--env-file` with `--agent-binding`. Omit `--check` to request the panel. The helper verifies a matching viewer or invokes the native Terminal action and checks the newly created shell before launching `agent-clients/view.mjs`. It refuses ambiguous or busy targets. Check the attached view receipt. A command running in Background Tasks alone cannot confirm a native tab.
+
+If the App cannot expose a unique Terminal action, use its Terminal row to open a fresh prompt and run the viewer there as the authorized human.
+
+```sh
+node "<VTB root>/agent-clients/view.mjs" --client antigravity --session UUID --broker-instance UUID --binding "<human binding>" --cli "<installed src/cli.js>" --agy-prefix ctrl-shift-f12
+```
+
+The helper reads the takeover setting from the agent selector. For manual attachment, append `--auto-takeover 0` if that selector requires explicit takeover. Outside the app, run `vtbtui` and select the same session. Closing a split tab can close unrelated local shells, and hiding a panel can leave the viewer attached. Reconnect to the same UUID to keep the running shell and SSH connection.
+
+## Hand back the keyboard
+
+The Windows App assigns `Ctrl+]` to [Go forward](https://antigravity.google/docs/cheatsheet/#search-and-navigation). The plugin launches new interactive viewers with `--agy-prefix ctrl-shift-f12` so the human can use a second shortcut inside that viewer. The viewer status row still labels the original shortcut as `Ctrl+]`. It remains available when the terminal forwards it.
+
+1. Focus the VTB terminal and press and release **Ctrl+Shift+F12**.
+2. Wait for the VTB menu in the status row. If it does not appear, stop. The next letter could reach the running program.
+3. Press a single ASCII letter without Enter. If an input method is composing text, check the terminal before trying another key. Use `t` to take over, `g` to grant control back or `d` to detach. Open the menu again for each action. End private input with `P` before handing back. Check that the owner becomes `AVAILABLE`.
+
+If you see `HUMAN OFFLINE`, reconnect to the same session, take control and hand it back. To send `Ctrl+Shift+F12` to a terminal program, omit `--agy-prefix ctrl-shift-f12` when starting the viewer manually. A reused viewer keeps its original shortcuts. The option leaves `F12`, `Ctrl+F12`, bracketed paste, `vtbtui` and other clients unchanged.
+
+## Share a session
+
+Use the exact session UUID. The current writer releases control and passes the release receipt, verified target and remaining work to the next agent. To check a session without taking control, replace `--once` with `--read UUID` in the `direct.mjs` command under Install. Verify the broker instance against the receipt and inspect the current screen before working. Each writer acquires its own lease. Keep credentials, lease values and private input out of the handoff.

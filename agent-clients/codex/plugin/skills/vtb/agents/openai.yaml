@@ -1,0 +1,6 @@
+interface:
+  display_name: "VTB shared terminal"
+  short_description: "Inspect a live session and hand back control"
+  default_prompt: "Use $visible-terminal-bridge:vtb to check the authorized session and report who has control."
+policy:
+  allow_implicit_invocation: true

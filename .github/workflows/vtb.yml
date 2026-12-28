@@ -1,9 +1,9 @@
 name: Terminal protocol and PTY
 on:
   push:
-    paths: ['bridge/**', 'agent-clients/**', 'README.md', '.github/workflows/vtb.yml']
+    paths: ['bridge/**', 'agent-clients/**', '.agents/plugins/marketplace.json', 'README.md', '.github/workflows/vtb.yml']
   pull_request:
-    paths: ['bridge/**', 'agent-clients/**', 'README.md', '.github/workflows/vtb.yml']
+    paths: ['bridge/**', 'agent-clients/**', '.agents/plugins/marketplace.json', 'README.md', '.github/workflows/vtb.yml']
   workflow_dispatch:
 
 permissions:

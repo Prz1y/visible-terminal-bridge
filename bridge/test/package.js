@@ -3,8 +3,7 @@ import { access, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/p
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { pathToFileURL } from 'node:url';
 import { cwd, exec, isolatedEnvironment } from './wire.js';
 
 const npm = process.env.npm_execpath;
@@ -40,10 +39,36 @@ await run(npm, 'install', '--prefix', prefix, '--no-audit', '--no-fund', '--pref
 const modules = join(prefix, 'node_modules');
 const installed = join(modules, 'visible-terminal-bridge');
 const clients = join(installed, 'agent-clients');
-for (const entry of ['codex/SKILL.md', 'codex/scripts/terminal.py', 'codex/agents/openai.yaml',
-  'antigravity/visible-terminal-bridge/SKILL.md']) {
-  assert.deepEqual(await readFile(join(clients, entry)), await readFile(join(cwd, '..', 'agent-clients', entry)));
+const sourcePackage = JSON.parse(await readFile(join(cwd, 'package.json'), 'utf8'));
+const installedPackage = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8'));
+assert.equal(installedPackage.version, sourcePackage.version);
+assert.deepEqual(installedPackage.dependencies, sourcePackage.dependencies);
+for (const entry of ['direct.mjs', 'view.mjs', 'codex/SKILL.md', 'codex/scripts/terminal.py', 'codex/agents/openai.yaml',
+  'codex/plugin/plugin.json', 'codex/plugin/skills/vtb/SKILL.md', 'codex/plugin/skills/vtb/agents/openai.yaml',
+  'codex/plugin/skills/vtb/scripts/panel.py', 'antigravity/plugin/skills/vtb/scripts/panel.py', 'antigravity/keys.mjs',
+  'deepseek-harness/index.mjs', 'deepseek-harness/worker.mjs', 'deepseek-harness/panel.mjs',
+  'deepseek-harness/native-panel.mjs', 'deepseek-harness/viewer-worker.mjs', 'deepseek-harness/lib/client.js',
+  'antigravity/visible-terminal-bridge/SKILL.md', 'antigravity/plugin/plugin.json', 'antigravity/plugin/skills/vtb/SKILL.md']) {
+  assert.deepEqual(await readFile(join(clients, entry)), await readFile(join(cwd, '..', 'agent-clients', entry)), entry);
 }
+const market = JSON.parse(await readFile(join(installed, '.agents/plugins/marketplace.json'), 'utf8'));
+const [plugin] = market.plugins;
+assert.equal(plugin.name + '@' + market.name, 'visible-terminal-bridge@vtb');
+assert.equal(join(installed, plugin.source.path), join(clients, 'codex', 'plugin'));
+for (const name of ['codex', 'antigravity']) {
+  const directory = join(clients, name, 'plugin');
+  const manifest = JSON.parse(await readFile(join(directory, 'plugin.json'), 'utf8'));
+  assert.equal(manifest.name, plugin.name);
+  assert.equal(manifest.version, installedPackage.version, name);
+  assert.equal(manifest.mcpServers, undefined);
+  assert.equal(manifest.extensions?.['com.openai']?.mcpServers, undefined);
+  const ui = manifest.extensions?.['com.openai']?.interface ?? manifest;
+  await access(join(directory, ui.logo));
+  for (const file of ['.mcp.json', 'mcp.json', 'mcp_config.json']) {
+    await assert.rejects(access(join(directory, file)), { code: 'ENOENT' });
+  }
+}
+console.log('PASS installed native panel helpers, direct plugin manifests and preserved runtime dependencies');
 const cli = join(installed, 'src', 'cli.js');
 const info = JSON.parse(await run(cli, 'info'));
 assert.equal(info.brokerRunning, false);
@@ -80,11 +105,20 @@ try {
   await assert.rejects(access(join(bundle, '.local')), { code: 'ENOENT' });
   for (const file of ['locale/en.json', 'locale/zh.json', 'icon.svg']) await access(join(bundle, file));
   const manifest = JSON.parse(await readFile(join(bundle, 'package.json'), 'utf8'));
-  const patch = await readFile(join(bundle, manifest.dsh.bundle.patch), 'utf8');
-  for (const entry of ['stdio', 'skill']) {
-    assert.ok(patch.includes(manifest.name + '/' + entry));
-    await access(join(bundle, manifest.exports['./' + entry]));
+  assert.equal(manifest.version, installedPackage.version, 'deepseek-harness');
+  assert.equal(manifest.dsh.client.platform, 'web');
+  assert.equal(manifest.exports['./client'], './lib/client.js');
+  for (const dependency of ['@deepseek-ai/dsh-client-ui-sidebar-right', '@deepseek-ai/dsh-client-connection']) {
+    assert.ok(manifest.dsh.client.inject.includes(dependency), dependency);
   }
+  for (const file of ['panel.mjs', 'native-panel.mjs', 'viewer-worker.mjs', 'lib/client.js']) {
+    assert.ok(manifest.files.includes(file), file);
+  }
+  assert.equal(manifest.exports['./stdio'], undefined);
+  const patch = await readFile(join(bundle, manifest.dsh.bundle.patch), 'utf8');
+  assert.ok(patch.includes("'" + manifest.name + "'") && patch.includes(manifest.name + '/skill') && !patch.includes('mcp'));
+  await assert.rejects(access(join(bundle, 'stdio.mjs')), { code: 'ENOENT' });
+  await access(join(bundle, manifest.exports['./skill']));
   const grant = JSON.parse(await run(cli, 'grant', '--managed', '--name', 'dsh', '--role', 'agent',
     '--require-conversation', '--allow', 'read', '--allow', 'create'));
   const childEnv = { ...env };
@@ -92,24 +126,53 @@ try {
   delete childEnv.VTB_BROKER_INSTANCE_ID;
   const selected = await exec(process.execPath, [join(bundle, 'start.mjs'), '--binding', grant.bindingFile],
     { cwd: bundle, env: childEnv, windowsHide: true, timeout: 65000 });
-  assert.equal(JSON.parse(selected.stdout).brokerInstanceId, started.brokerInstanceId);
-  const dsh = new Client({ name: 'dsh-package-test', version: '1' });
+  const assignment = JSON.parse(selected.stdout);
+  assert.equal(assignment.brokerInstanceId, started.brokerInstanceId);
+  assert.equal(assignment.panel, false);
+  const directGrant = JSON.parse(await run(cli, 'grant', '--managed', '--name', 'codex', '--role', 'agent', '--allow', 'read'));
+  const overview = await exec(process.execPath, [join(clients, 'direct.mjs'), '--client', 'codex', '--binding',
+    directGrant.bindingFile, '--once'], { cwd: prefix, env: childEnv, windowsHide: true, timeout: 20000 });
+  assert.equal(JSON.parse(overview.stdout).access.principalId, directGrant.principalId);
+  // Native DSH runs in this test process. Keep the host's VTB overrides out of its worker too.
+  for (const key of Object.keys(process.env)) if (/^VTB_/i.test(key)) delete process.env[key];
+  const { apply } = await import(pathToFileURL(join(bundle, manifest.exports['.'])));
+  const tools = new Map();
+  let disposeAgent, dispose;
+  apply({
+    tools: { register: tool => tools.set(tool.name, tool) },
+    on(name, handler) { if (name === 'agent/disposed') disposeAgent = handler; },
+    effect(start) { dispose = start(); },
+  });
+  const agent = {};
+  const call = (name, args) => tools.get('vtb_' + name).execute(args, { agent });
   try {
-    await dsh.connect(new StdioClientTransport({ command: process.execPath, cwd: bundle, env: childEnv,
-      args: [join(bundle, manifest.exports['./stdio'])] }));
-    const reply = await dsh.callTool({ name: 'terminal_info', arguments: {} });
-    assert.ok(!reply.isError);
-    const live = JSON.parse(reply.content[0].text);
+    assert.ok(tools.get('vtb_read').isConcurrencySafe({}));
+    assert.equal(tools.get('vtb_input').isConcurrencySafe({}), false);
+    for (const key of ['agent', 'conversationId', 'lease', 'generation']) {
+      assert.ok(!Object.hasOwn(tools.get('vtb_input').parameters.properties, key));
+    }
+    const live = await call('overview', {});
     assert.equal(live.version, pkg.version);
-    assert.equal(await realpath(live.cliPath), await realpath(cli));
+    assert.equal(live.brokerInstanceId, started.brokerInstanceId);
     assert.equal(live.protocol, 3);
     assert.equal(live.access.principalId, grant.principalId);
-    assert.ok(live.access.requireConversation && live.compact && live.writeEnabled);
-    const rejected = await dsh.callTool({ name: 'terminal_create', arguments: { attach: false } });
-    assert.ok(rejected.isError);
-    assert.equal(JSON.parse(rejected.content[0].text).code, 'CONVERSATION_REQUIRED');
-  } finally { await dsh.close(); }
-  console.log('PASS client layout and DeepSeek Harness delegated stdio binding');
+    assert.ok(live.access.requireConversation);
+    const created = await call('create', { program: process.execPath, args: ['-e', 'setTimeout(()=>{}, 30000)'] });
+    try {
+      assert.ok(created.operationId);
+      assert.equal(created.view, undefined);
+      assert.equal(created.attachError, undefined);
+      // No native controller or viewer assignment. Never launch an external window as a fallback.
+      await assert.rejects(call('attach', { session: created.id }), { code: 'PANEL_UNAVAILABLE' });
+      const active = await call('list', {});
+      assert.equal(active.find(item => item.id === created.id).viewerCount, 0);
+      await assert.rejects(call('acquire', { session: created.id }), { code: 'FORBIDDEN' });
+    } finally { await run(cli, 'close', created.id); }
+  } finally {
+    await disposeAgent({ agent });
+    await dispose();
+  }
+  console.log('PASS installed direct adapter, Codex marketplace, Antigravity skill and native DSH binding');
 
   // Let the collector create the file before the PTY emits its final line.
   const capture = join(root, 'package-output.vt');

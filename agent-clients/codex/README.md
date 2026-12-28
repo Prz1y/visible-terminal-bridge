@@ -1,0 +1,65 @@
+# Visible Terminal Bridge for Codex
+
+For interactive work, the `$visible-terminal-bridge:vtb` skill asks Codex Desktop to show the selected session in the current thread’s terminal. You can watch and take the keyboard there. The agent uses Codex’s command and stdin tools with the [direct adapter](../direct.mjs). Both sides share a shell without starting an MCP server.
+
+**The plugin ships with the 0.5.2 development build.** Run the commands below from this checkout with dependencies installed in `bridge/`, or from a package built from it. If you already run VTB 0.5.1, keep your broker and terminals. Append `--cli "<absolute path to the installed src/cli.js>"` to the direct adapter command to load that installation’s libraries.
+
+## Install
+
+1. Use Node.js 20.12+ on the Node 20 line, or Node.js 24 or 26. For the Windows Desktop panel, also install Python 3. Keep your existing broker and [check the two assignments](../../README.md#share-one-session) for the same terminal.
+
+   - The `codex` agent needs `read` and `open` to request the panel, plus `lease` and `input` to type.
+   - The `codex-viewer` human needs a separate managed binding with `read`, `attach` and `human-input`. The example also grants scrollback and private input.
+
+   From a shell without inherited `VTB_*` settings, check the **agent** binding.
+
+   ```sh
+   node ./agent-clients/direct.mjs --client codex --binding "<absolute binding path>" --once
+   ```
+
+   If you already use a [Codex env file](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Codex#3-give-codex-access-to-one-session), replace the binding option with `--env-file "<absolute path to codex.env>"`. Keep it outside the plugin. It selects `VTB_RUNTIME_DIR`, `VTB_CREDENTIAL_FILE`, `VTB_BROKER_INSTANCE_ID` and optionally `VTB_AUTO_TAKEOVER`. In Windows env files, use single quotes and forward slashes for paths, for example `VTB_RUNTIME_DIR='C:/Users/Example/VTB/runtime'`. Double-quoted backslashes can turn `\n` into a newline.
+
+   Check the runtime, broker instance, `health.status=ready`, `access.role=agent`, `access.displayName=codex` and the intended session scope. Keep the host’s approvals and sandbox restrictions in place.
+
+2. In the same directory, install the marketplace and plugin.
+
+   ```sh
+   codex plugin marketplace add .
+   codex plugin add visible-terminal-bridge@vtb
+   ```
+
+3. Open a new Codex conversation. Keep the absolute paths for the VTB root, Node executable, installed CLI, agent selector and separate viewer binding in local instructions. Keep credentials out of prompts. Try `Use $visible-terminal-bridge:vtb to list active sessions and who controls them.`
+
+## Use the built-in terminal
+
+Ask Codex to work interactively on the selected session. On Windows, the [skill](plugin/skills/vtb/SKILL.md) checks the current thread’s terminal and reuses a verified viewer. For first use it needs a uniquely identified, idle local PowerShell or CMD prompt. The [panel helper](plugin/skills/vtb/scripts/panel.py) checks the agent assignment and starts the [human viewer](../view.mjs) there. It requires the existing `danger-full-access` profile. Keep restrictions in place if the active profile does not allow this operation.
+
+The adapter’s `--binding` selects the agent. On the panel helper, `--agent-binding` or `--env-file` selects the agent and `--binding` selects **only the viewer**. New panels inherit the adapter’s `autoTakeover` setting. Existing viewers keep their original setting until detached.
+
+Check that the visible screen, session UUID and broker match the attached view. When the helper returns a `readyId`, retain it for `--ready-id` on a reuse check. If pairing is uncertain, inspect the existing view before retrying. A panel failure can leave the original session running.
+
+With a busy or ambiguous panel, or on hosts without automatic pairing, the authorized human can run this command in a fresh local app terminal. Use the session UUID and `brokerInstanceId` from the same overview. For this manual viewer command only, append `--auto-takeover 0` if the overview shows `autoTakeover:false`.
+
+```sh
+node "<VTB root>/agent-clients/view.mjs" --client codex --session UUID --broker-instance BROKER_UUID --binding "<absolute codex-viewer binding path>" --cli "<absolute installed src/cli.js>"
+```
+
+Outside Codex, use `vtbtui` for the same runtime. A separate Windows Terminal opens only on an explicit external view request. When creating a session for the app panel, use `{"op":"create","attach":false}` with an authorized `create` grant. Check that the viewer’s scope includes the new UUID.
+
+## Inspect a session
+
+On `direct.mjs`, use `--once` for the active inventory or `--read UUID` for one authorized snapshot. Both return the broker identity and exit without opening a panel or taking control. Use `tty:false` for these short checks.
+
+For interactive work, keep one adapter alive with `tty:true`. Use the returned Codex `session_id` for `write_stdin` and the VTB session UUID in each request. Send one JSON object per line and wait for its complete reply. Piped output uses one JSON line per reply. On a Windows terminal, join the payloads of the `+payload|` rows and the final `=payload|` row, preserving spaces. If the final row is missing, collect the rest before acting.
+
+## Work together
+
+Once the session is available, use `acquire` with its exact UUID. Check the target and unfinished input in the returned snapshot. Use its `revision` as `expectRevision` on `input`. Inspect the observed output and verify completion. The next screen revision is `snapshot.revision`.
+
+Send `{"op":"release","session":"UUID"}` to hand back control. Share the receipt (`session`, `brokerInstanceId`, `owner`, `generation`, `lastSeenRevision`), the verified target and pending work. An `available` receipt describes the moment of release. The next writer checks the current owner, acquires independently and inspects a fresh screen.
+
+Stop agent input on human takeover. For explicit takeover, press `Ctrl+] t`. To give the keyboard back, end any [private input](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Private-Input) with `Ctrl+] P` and wait for confirmation, then press `Ctrl+] g`. Use `Ctrl+] d` to detach. Closing the panel while you hold control can leave `HUMAN OFFLINE`. Reconnect with your viewer, take control if needed and grant it back explicitly.
+
+The adapter generates operation IDs. For an operation that must be traceable even if its first reply is lost, supply and retain a fresh UUID in `operationId` before submitting. Check an uncertain input with `status` in the same conversation. Check creation against the inventory. Never replay a write automatically.
+
+End the adapter with `{"op":"quit"}`. It attempts to release its leases and leaves the terminal running. If interactive stdin is unavailable, keep using the assigned CLI via the [standalone skill](SKILL.md). After a broker restart, verify the new assignment and start a new adapter. A denial always applies across both paths.

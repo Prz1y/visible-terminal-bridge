@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "visible-terminal-bridge",
+  "version": "0.5.2",
+  "description": "Share a live terminal with a person or another agent through the local VTB adapter.",
+  "repository": "https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients",
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Visible Terminal Bridge",
+        "shortDescription": "Inspect, control and hand off a shared terminal",
+        "longDescription": "Use a single connection to inspect sessions, send guarded input and hand back the same shell or SSH connection. Requires a local VTB installation and a dedicated Codex grant.",
+        "category": "Developer Tools",
+        "logo": "./icon.svg",
+        "composerIcon": "./icon.svg",
+        "defaultPrompt": [
+          "List active VTB sessions and show who controls each terminal.",
+          "Check the shared terminal for new output without taking control.",
+          "Hand off the current VTB session to the next agent and leave the program running."
+        ]
+      }
+    }
+  }
+}

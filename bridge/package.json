@@ -1,6 +1,6 @@
 {
   "name": "visible-terminal-bridge",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "license": "Apache-2.0",
   "private": true,
   "description": "Local shared PTY sessions for humans and agent clients",
@@ -26,7 +26,8 @@
     "test:audit": "node test/audit.js && node test/audit-wire.js",
     "test:viewer": "node test/viewer.js && node test/tui.js && node test/windows-terminal.js",
     "test:relay": "node test/relay.js",
-    "test:adapters": "node test/adapters.js && node test/pool.js && node test/capture.js && node test/capture-windows.js && node test/guided-input.js",
+    "test:direct": "node test/direct-access.js && node test/direct.js && node test/direct-tty.js && node test/direct-panel.js && node test/direct-agy-keys.js && node test/direct-view.js && node test/direct-dsh-view.js",
+    "test:adapters": "node test/adapters.js && node test/pool.js && node test/capture.js && node test/capture-windows.js && node test/guided-input.js && npm run test:direct",
     "test:compact": "node test/output.js && node test/compact.js",
     "test:reference": "node test/reference.js",
     "test:package": "node test/package.js",

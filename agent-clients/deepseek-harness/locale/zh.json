@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Visible Terminal Bridge 共享终端",
-    "description": "与 DeepSeek Harness 共用终端。启动本地 VTB 后，通过 visible-terminal-bridge 技能打开窗口、执行命令并交接输入权。"
+    "description": "在 DeepSeek Harness 中使用 VTB 原生工具查看共享终端、执行获准的命令，并把输入权交给其他智能体或操作人员。"
   }
 }

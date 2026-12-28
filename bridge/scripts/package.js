@@ -15,7 +15,8 @@ const output = path.resolve(destination);
 const stage = path.join(output, 'package');
 await mkdir(output);
 await mkdir(stage);
-for (const file of ['README.md', 'LICENSE']) {
+for (const file of ['README.md', 'LICENSE', '.agents/plugins/marketplace.json',
+  'agent-clients/direct.mjs', 'agent-clients/view.mjs']) {
   await cp(path.join(root, '..', file), path.join(stage, file));
 }
 // A release may include pairs of public pages from a clean Wiki export.
@@ -55,10 +56,14 @@ for (const item of ['src', 'examples']) {
 // Only ship adapter source. In particular, a live DSH bundle may have a
 // private .local directory with runtime files next to its entry points.
 const adapters = {
-  codex: ['SKILL.md', 'agents/openai.yaml', 'scripts/terminal.py'],
-  antigravity: ['visible-terminal-bridge/SKILL.md', 'mcp_config.example.json'],
-  'deepseek-harness': ['package.json', 'client.mjs', 'start.mjs', 'stdio.mjs', 'cordis.patch.yml',
-    'icon.svg', 'locale/en.json', 'locale/zh.json', 'skills/visible-terminal-bridge.md'],
+  codex: ['plugin/plugin.json', 'plugin/icon.svg', 'plugin/skills/vtb/SKILL.md',
+    'plugin/skills/vtb/agents/openai.yaml', 'plugin/skills/vtb/scripts/panel.py',
+    'README.md', 'SKILL.md', 'agents/openai.yaml', 'scripts/terminal.py'],
+  antigravity: ['plugin/plugin.json', 'plugin/icon.svg', 'plugin/skills/vtb/SKILL.md', 'plugin/skills/vtb/scripts/panel.py',
+    'README.md', 'keys.mjs', 'visible-terminal-bridge/SKILL.md', 'mcp_config.example.json'],
+  'deepseek-harness': ['package.json', 'README.md', 'client.mjs', 'start.mjs', 'index.mjs', 'worker.mjs', 'panel.mjs',
+    'native-panel.mjs', 'viewer-worker.mjs', 'lib/client.js',
+    'cordis.patch.yml', 'icon.svg', 'locale/en.json', 'locale/zh.json', 'skills/visible-terminal-bridge.md'],
 };
 for (const [client, entries] of Object.entries(adapters)) {
   for (const entry of entries) {

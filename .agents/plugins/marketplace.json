@@ -1,0 +1,20 @@
+{
+  "name": "vtb",
+  "interface": {
+    "displayName": "Visible Terminal Bridge"
+  },
+  "plugins": [
+    {
+      "name": "visible-terminal-bridge",
+      "source": {
+        "source": "local",
+        "path": "./agent-clients/codex/plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
