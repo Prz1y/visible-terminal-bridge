@@ -40,8 +40,17 @@ function activeChat(chat) {
 function viewerEnvironment(runtime, binding, target) {
   const env = { VTB_RUNTIME_DIR: runtime, VTB_CREDENTIAL_FILE: binding, VTB_BROKER_INSTANCE_ID: target.brokerInstanceId,
     VTB_AUTO_TAKEOVER: target.autoTakeover ? '1' : '0' };
-  for (const key of ['SystemRoot', 'ComSpec', 'PATH', 'TEMP', 'TMP', 'USERPROFILE', 'HOME',
-    'LOCALAPPDATA', 'CODEX_PERMISSION_PROFILE']) {
+  const keys = ['SystemRoot', 'ComSpec', 'PATH', 'TEMP', 'TMP', 'USERPROFILE', 'HOME',
+    'LOCALAPPDATA', 'CODEX_PERMISSION_PROFILE'];
+  // The viewer runs the same PowerShell ACL and pipe checks as the CLI.
+  // Preserve Windows profile and module discovery paths without inheriting
+  // credentials, host-specific connection settings or VTB_INHERIT_ENV.
+  if (process.platform === 'win32') keys.push('SystemDrive', 'windir', 'PATHEXT', 'APPDATA',
+    'HOMEDRIVE', 'HOMEPATH', 'USERNAME', 'USERDOMAIN', 'COMPUTERNAME', 'OS', 'PROCESSOR_ARCHITECTURE',
+    'NUMBER_OF_PROCESSORS', 'ProgramData', 'ALLUSERSPROFILE', 'ProgramFiles', 'ProgramFiles(x86)',
+    'ProgramW6432', 'CommonProgramFiles', 'CommonProgramFiles(x86)', 'CommonProgramW6432',
+    'PSModulePath', 'PSModuleAnalysisCachePath', 'POWERSHELL_TELEMETRY_OPTOUT');
+  for (const key of keys) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   return env;
