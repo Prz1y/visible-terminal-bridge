@@ -1,6 +1,6 @@
 # DeepSeek Harness plugin
 
-**简体中文**　[中文安装与使用](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/DeepSeek-Harness-zh-CN) · [复制安装提示词](../../README.md#让-agent-帮你安装) · [跨客户端接力](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Plugin-Handoff-zh-CN)　|　[English setup](#connect)
+**简体中文**　[中文安装与使用](https://github.com/Prz1y/visible-terminal-bridge/wiki/DeepSeek-Harness-zh-CN) · [复制安装提示词](../../README.md#让-agent-帮你安装) · [跨客户端接力](https://github.com/Prz1y/visible-terminal-bridge/wiki/Plugin-Handoff-zh-CN)　|　[English setup](#connect)
 
 DSH 插件提供 20 个原生 `vtb_*` 工具，无需配置 VTB MCP。想接回已有终端时，在本地主对话右侧的新标签页选择“连接 VTB 终端”，粘贴完整会话 UUID，再选“打开”或“只读查看”。要与其他客户端接力，首次配置时就选用同一个 Broker。
 

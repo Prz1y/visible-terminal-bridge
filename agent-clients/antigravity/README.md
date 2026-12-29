@@ -1,6 +1,6 @@
 # Visible Terminal Bridge for Antigravity
 
-**简体中文**　[中文安装与使用](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Antigravity-zh-CN) · [复制安装提示词](../../README.md#让-agent-帮你安装) · [跨客户端接力](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Plugin-Handoff-zh-CN)　|　[English setup](#install)
+**简体中文**　[中文安装与使用](https://github.com/Prz1y/visible-terminal-bridge/wiki/Antigravity-zh-CN) · [复制安装提示词](../../README.md#让-agent-帮你安装) · [跨客户端接力](https://github.com/Prz1y/visible-terminal-bridge/wiki/Plugin-Handoff-zh-CN)　|　[English setup](#install)
 
 优先使用 `vtb` 插件技能。把已有的软件工程对话切到前台，确认 Terminal 标签显示了正确会话。状态栏显示 `Ctrl+Shift+F12` 时，按下再松开，接着按 `t` 接管、`g` 交还或 `d` 分离。空白草稿可能没有终端入口。
 

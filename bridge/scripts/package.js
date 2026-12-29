@@ -44,9 +44,9 @@ if (wiki) {
     const source = path.join(guides.has(page) ? wiki : stage, page);
     const markdown = await readFile(source, 'utf8');
     const offline = markdown
-      .replace(/\]\(https:\/\/github\.com\/Prz1y\/visible-terminal-bridge-for-agent-clients\/wiki\/([\w-]+)(?=[#)])/g,
+      .replace(/\]\(https:\/\/github\.com\/Prz1y\/visible-terminal-bridge\/wiki\/([\w-]+)(?=[#)])/g,
         (link, name) => guides.has(name + '.md') ? '](' + name + '.md' : link)
-      .replace(/\]\(https:\/\/raw\.githubusercontent\.com\/wiki\/Prz1y\/visible-terminal-bridge-for-agent-clients\/images\/([\w-]+\.png)\)/g,
+      .replace(/\]\(https:\/\/raw\.githubusercontent\.com\/wiki\/Prz1y\/visible-terminal-bridge\/images\/([\w-]+\.png)\)/g,
         (_, name) => {
           images.add(name);
           return '](images/' + name + ')';

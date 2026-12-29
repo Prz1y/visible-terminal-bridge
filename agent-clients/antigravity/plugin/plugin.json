@@ -10,6 +10,6 @@
     "Watch the shared terminal for new output without taking control.",
     "Release the current VTB session and prepare a handoff for another agent."
   ],
-  "repository": "https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients",
+  "repository": "https://github.com/Prz1y/visible-terminal-bridge",
   "license": "Apache-2.0"
 }

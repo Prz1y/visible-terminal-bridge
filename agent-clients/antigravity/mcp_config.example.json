@@ -3,7 +3,7 @@
     "visible-terminal-bridge": {
       "command": "/absolute/path/to/node",
       "args": [
-        "/absolute/path/to/visible-terminal-bridge-for-agent-clients/bridge/src/cli.js",
+        "/absolute/path/to/visible-terminal-bridge/bridge/src/cli.js",
         "mcp",
         "--compact",
         "--allow-write",

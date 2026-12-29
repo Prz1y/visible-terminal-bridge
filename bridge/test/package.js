@@ -22,7 +22,7 @@ const pkg = JSON.parse(await run('scripts/package.js', stage));
 const wiki = await mkdtemp(join(root, 'wiki-'));
 const withGuides = join(root, 'with-guides');
 await writeFile(join(wiki, 'Documentation.md'),
-  '[中文](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation-zh-CN#usage)');
+  '[中文](https://github.com/Prz1y/visible-terminal-bridge/wiki/Documentation-zh-CN#usage)');
 await writeFile(join(wiki, 'Documentation-zh-CN.md'), '## Usage');
 await mkdir(join(wiki, 'images'));
 await writeFile(join(wiki, 'images', 'session-manager.png'), 'fixture');

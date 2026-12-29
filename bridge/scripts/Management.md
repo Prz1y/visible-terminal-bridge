@@ -6,7 +6,7 @@ In 0.5.3, prefer the client plugin. Codex and Antigravity use Direct through the
 
 ## Install on Windows
 
-The [0.5.3 release](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.3) includes a standalone `manage.mjs`. Verify both the manager and the archive with `SHA256SUMS.txt` before executing them. From the download directory, use `.\manage.mjs` in place of `.\bridge\scripts\manage.mjs` below. From the repository root, select the package and its SHA-256 from a trusted release record or your own trusted build. A locally computed digest alone cannot authenticate a downloaded package.
+The [0.5.3 release](https://github.com/Prz1y/visible-terminal-bridge/releases/tag/v0.5.3) includes a standalone `manage.mjs`. Verify both the manager and the archive with `SHA256SUMS.txt` before executing them. From the download directory, use `.\manage.mjs` in place of `.\bridge\scripts\manage.mjs` below. From the repository root, select the package and its SHA-256 from a trusted release record or your own trusted build. A locally computed digest alone cannot authenticate a downloaded package.
 
 ```powershell
 $root = Join-Path $env:LOCALAPPDATA 'VTB-managed'

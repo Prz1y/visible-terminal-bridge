@@ -3,7 +3,7 @@
   "name": "visible-terminal-bridge",
   "version": "0.5.3",
   "description": "Share a live terminal with a person or another agent through the local VTB adapter.",
-  "repository": "https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients",
+  "repository": "https://github.com/Prz1y/visible-terminal-bridge",
   "license": "Apache-2.0",
   "extensions": {
     "com.openai": {

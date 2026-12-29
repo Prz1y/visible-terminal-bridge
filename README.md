@@ -1,6 +1,6 @@
-# Visible Terminal Bridge (VTB)
+# Visible Terminal Bridge
 
-**[简体中文](#简体中文) · [English](#english)**　[下载 v0.5.3](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.3) · [中文安装提示词](#让-agent-帮你安装) · [手动安装](#手动安装与插件注册) · [中文 Wiki](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation-zh-CN) · [English Wiki](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation)
+**[简体中文](#简体中文) · [English](#english)**　[下载 v0.5.3](https://github.com/Prz1y/visible-terminal-bridge/releases/tag/v0.5.3) · [中文安装提示词](#让-agent-帮你安装) · [手动安装](#手动安装与插件注册) · [中文 Wiki](https://github.com/Prz1y/visible-terminal-bridge/wiki/Documentation-zh-CN) · [English Wiki](https://github.com/Prz1y/visible-terminal-bridge/wiki/Documentation)
 
 ## 简体中文
 
@@ -10,20 +10,20 @@
 
 | 使用位置 | 从哪里进入 | 在哪里查看 |
 | --- | --- | --- |
-| [Codex Desktop](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Codex-zh-CN) | 插件技能 `$visible-terminal-bridge:vtb` | Windows 当前对话的内置终端 |
-| [Antigravity](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Antigravity-zh-CN) | 插件技能 `vtb` | Windows 前台软件工程对话的 Terminal 标签 |
-| [DeepSeek Harness](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/DeepSeek-Harness-zh-CN) | 插件注册的 20 个 `vtb_*` 原生工具 | 本地主对话右侧的 VTB 标签 |
-| [独立使用](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/TUI-zh-CN) | `vtbtui` | 会话列表、只读旁观和人工接管 |
-| [脚本或其他客户端](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/CLI-and-MCP-zh-CN) | 已授权的 VTB CLI | 命令行输出。已有的 stdio MCP 接入仍可使用 |
+| [Codex Desktop](https://github.com/Prz1y/visible-terminal-bridge/wiki/Codex-zh-CN) | 插件技能 `$visible-terminal-bridge:vtb` | Windows 当前对话的内置终端 |
+| [Antigravity](https://github.com/Prz1y/visible-terminal-bridge/wiki/Antigravity-zh-CN) | 插件技能 `vtb` | Windows 前台软件工程对话的 Terminal 标签 |
+| [DeepSeek Harness](https://github.com/Prz1y/visible-terminal-bridge/wiki/DeepSeek-Harness-zh-CN) | 插件注册的 20 个 `vtb_*` 原生工具 | 本地主对话右侧的 VTB 标签 |
+| [独立使用](https://github.com/Prz1y/visible-terminal-bridge/wiki/TUI-zh-CN) | `vtbtui` | 会话列表、只读旁观和人工接管 |
+| [脚本或其他客户端](https://github.com/Prz1y/visible-terminal-bridge/wiki/CLI-and-MCP-zh-CN) | 已授权的 VTB CLI | 命令行输出。已有的 stdio MCP 接入仍可使用 |
 
 ### 让 Agent 帮你安装
 
-把下面整段复制到要使用 VTB 的客户端。已有安装时，先看[升级和迁移](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation-zh-CN#升级到-053)。正在运行的终端不能搬到另一个 Broker。
+把下面整段复制到要使用 VTB 的客户端。已有安装时，先看[升级和迁移](https://github.com/Prz1y/visible-terminal-bridge/wiki/Installation-zh-CN#升级到-053)。正在运行的终端不能搬到另一个 Broker。
 
 ```text
 请为当前客户端安装或检查 Visible Terminal Bridge（VTB）0.5.3，优先使用插件。
-发布页 https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.3
-中文指南 https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation-zh-CN
+发布页 https://github.com/Prz1y/visible-terminal-bridge/releases/tag/v0.5.3
+中文指南 https://github.com/Prz1y/visible-terminal-bridge/wiki/Documentation-zh-CN
 
 先确认当前客户端是 Codex、Antigravity 还是 DeepSeek Harness。
 检查已有安装、插件、Broker 和活动会话。保留已有任务、授权和无关配置。
@@ -44,7 +44,7 @@ visible-terminal-bridge-0.5.3.tgz 和 SHA256SUMS.txt，核对前两个文件的 
 <details>
 <summary><b>展开 PowerShell 步骤</b>　下载、校验、安装和注册</summary>
 
-用普通用户账号，把 [manage.mjs](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/manage.mjs)、[visible-terminal-bridge-0.5.3.tgz](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/visible-terminal-bridge-0.5.3.tgz) 和 [SHA256SUMS.txt](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/SHA256SUMS.txt) 放在同一下载目录。使用带 npm 的 Node.js 20.12+（20 系列）、24 或 26。选择一个新的本机私有安装目录，下载文件放在目录外。
+用普通用户账号，把 [manage.mjs](https://github.com/Prz1y/visible-terminal-bridge/releases/download/v0.5.3/manage.mjs)、[visible-terminal-bridge-0.5.3.tgz](https://github.com/Prz1y/visible-terminal-bridge/releases/download/v0.5.3/visible-terminal-bridge-0.5.3.tgz) 和 [SHA256SUMS.txt](https://github.com/Prz1y/visible-terminal-bridge/releases/download/v0.5.3/SHA256SUMS.txt) 放在同一下载目录。使用带 npm 的 Node.js 20.12+（20 系列）、24 或 26。选择一个新的本机私有安装目录，下载文件放在目录外。
 
 **第一步　校验文件并启动 Broker**
 
@@ -108,7 +108,7 @@ if ($LASTEXITCODE) { throw 'Check host registration' }
 
 单会话授权只覆盖选定的 UUID。个人专用 Broker 如需覆盖当前和未来的所有终端，可在预览和应用时用 `--all-sessions` 替换 `--session $id`。仅在确需创建和管理终端时加 `--manage-sessions`。`--secret-use` 还要求会话管理权限，供 Codex 或 Antigravity 使用一次性的环境变量引用。不要把操作员凭据交给 Agent。
 
-[安装、升级与回滚](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation-zh-CN) · [管理器命令](bridge/scripts/Management.md) · [其他系统的安装方式](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Terminal-Guide-zh-CN)
+[安装、升级与回滚](https://github.com/Prz1y/visible-terminal-bridge/wiki/Installation-zh-CN) · [管理器命令](bridge/scripts/Management.md) · [其他系统的安装方式](https://github.com/Prz1y/visible-terminal-bridge/wiki/Terminal-Guide-zh-CN)
 
 </details>
 
@@ -128,9 +128,9 @@ if ($LASTEXITCODE) { throw 'Check host registration' }
 | DSH 想接回已有终端 | 在本地主对话侧栏选“连接 VTB 终端”，输入完整 UUID，再选“打开”或“只读查看”。默认 `workspace-write + ask` 可用 |
 | DSH 升级后仍显示旧界面 | 等待当前任务结束，完整退出应用再重开。仅关闭到托盘可能继续使用旧插件 |
 
-![VTB 会话管理器。选中 lab-output 后可以查看当前控制者、进程号和任务信息。](https://raw.githubusercontent.com/wiki/Prz1y/visible-terminal-bridge-for-agent-clients/images/session-manager.png)
+![VTB 会话管理器。选中 lab-output 后可以查看当前控制者、进程号和任务信息。](https://raw.githubusercontent.com/wiki/Prz1y/visible-terminal-bridge/images/session-manager.png)
 
-[三客户端接力练习](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Plugin-Handoff-zh-CN) · [如何调整 Agent 的工作](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Directing-Agents-zh-CN) · [快捷键和历史记录](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Viewer-zh-CN) · [故障排查](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Troubleshooting-zh-CN)
+[三客户端接力练习](https://github.com/Prz1y/visible-terminal-bridge/wiki/Plugin-Handoff-zh-CN) · [如何调整 Agent 的工作](https://github.com/Prz1y/visible-terminal-bridge/wiki/Directing-Agents-zh-CN) · [快捷键和历史记录](https://github.com/Prz1y/visible-terminal-bridge/wiki/Viewer-zh-CN) · [故障排查](https://github.com/Prz1y/visible-terminal-bridge/wiki/Troubleshooting-zh-CN)
 
 ### Agent 之间如何交接
 
@@ -156,15 +156,15 @@ node $manager cli --root $root -- output $id --tail 4096
 node $manager cli --root $root -- output $id --save .\run.vt --follow
 ```
 
-终端内存只保留最近 16 MiB。`--tail` 接受 4 到 262144 字节，返回完整的 UTF-8 字符。检查 `gap` 和 `first` 判断是否丢失过输出。结束私密输入会清除跨越隐私边界的缓冲内容。[保存日志](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Output-zh-CN) · [查看命令回执](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/CLI-and-MCP-zh-CN)
+终端内存只保留最近 16 MiB。`--tail` 接受 4 到 262144 字节，返回完整的 UTF-8 字符。检查 `gap` 和 `first` 判断是否丢失过输出。结束私密输入会清除跨越隐私边界的缓冲内容。[保存日志](https://github.com/Prz1y/visible-terminal-bridge/wiki/Output-zh-CN) · [查看命令回执](https://github.com/Prz1y/visible-terminal-bridge/wiki/CLI-and-MCP-zh-CN)
 
 ### 连接方式和开发参考
 
-[协议 3](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Protocol-zh-CN) 通过 Windows 命名管道或 Unix 域套接字连接本机 Broker。CLI 和兼容的 MCP 适配器还支持 [SSH 中继](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/SSH-Relay-zh-CN)。如果只是在共享终端中运行普通 SSH，目标服务器无需安装 VTB。做服务器测试时，可以另开会话观察串口或 BMC SOL。参见 [SIT 实操](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/SIT-zh-CN)。
+[协议 3](https://github.com/Prz1y/visible-terminal-bridge/wiki/Protocol-zh-CN) 通过 Windows 命名管道或 Unix 域套接字连接本机 Broker。CLI 和兼容的 MCP 适配器还支持 [SSH 中继](https://github.com/Prz1y/visible-terminal-bridge/wiki/SSH-Relay-zh-CN)。如果只是在共享终端中运行普通 SSH，目标服务器无需安装 VTB。做服务器测试时，可以另开会话观察串口或 BMC SOL。参见 [SIT 实操](https://github.com/Prz1y/visible-terminal-bridge/wiki/SIT-zh-CN)。
 
 从源码衡量调用开销时，在 `bridge/` 下执行 `npm ci`，再运行 `npm run bench:adapters -- --rounds 5 --fast-acquire`。加 `--tokens` 可使用本机已缓存 `o200k_base` 词表的 Python tiktoken。测试范围是适配器的本地调用，不含模型、桌面渲染或远端网络等待。
 
-[工作原理](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/How-It-Works-zh-CN) · [适配器参考](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Adapter-Reference-zh-CN) · [Apache 2.0 许可证](LICENSE) · [返回顶部](#visible-terminal-bridge-vtb)
+[工作原理](https://github.com/Prz1y/visible-terminal-bridge/wiki/How-It-Works-zh-CN) · [适配器参考](https://github.com/Prz1y/visible-terminal-bridge/wiki/Adapter-Reference-zh-CN) · [Apache 2.0 许可证](LICENSE) · [返回顶部](#visible-terminal-bridge)
 
 感谢 [@saog0721](https://github.com/saog0721) 资助开发期间的 OpenAI API 额度并参与改进。Claude 暂无官方支持。
 
@@ -172,7 +172,7 @@ node $manager cli --root $root -- output $id --save .\run.vt --follow
 
 ## English
 
-[简体中文](#简体中文) · [Download v0.5.3](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.3) · [Install](#install-with-your-agent) · [Upgrade](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation#upgrading-to-053) · [What changed](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Release-Notes#053) · [All guides](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation)
+[简体中文](#简体中文) · [Download v0.5.3](https://github.com/Prz1y/visible-terminal-bridge/releases/tag/v0.5.3) · [Install](#install-with-your-agent) · [Upgrade](https://github.com/Prz1y/visible-terminal-bridge/wiki/Installation#upgrading-to-053) · [What changed](https://github.com/Prz1y/visible-terminal-bridge/wiki/Release-Notes#053) · [All guides](https://github.com/Prz1y/visible-terminal-bridge/wiki/Documentation)
 
 **VTB 0.5.3 is plugin-first.** Watch a command run in its terminal, take the keyboard when a decision comes up, then hand it back. Another authorized client can pick up the same working directory, running process and SSH login while the broker and session stay alive.
 
@@ -184,16 +184,16 @@ node $manager cli --root $root -- output $id --save .\run.vt --follow
 | Outside these clients | `vtbtui` | A session picker for watching, taking over and handing back |
 | Scripts or a client without plugin support | The assigned VTB CLI | Scriptable operations on the same broker |
 
-**No VTB MCP server is required for these plugins.** The [stdio MCP adapter](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/CLI-and-MCP) remains available for existing integrations. Keep the host’s approvals and permission profile in place.
+**No VTB MCP server is required for these plugins.** The [stdio MCP adapter](https://github.com/Prz1y/visible-terminal-bridge/wiki/CLI-and-MCP) remains available for existing integrations. Keep the host’s approvals and permission profile in place.
 
 ## Install with your agent
 
-Copy this request into the client you want to set up. For an existing installation, [review the upgrade path](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation#upgrading-to-053) first. Live terminals stay on their original broker.
+Copy this request into the client you want to set up. For an existing installation, [review the upgrade path](https://github.com/Prz1y/visible-terminal-bridge/wiki/Installation#upgrading-to-053) first. Live terminals stay on their original broker.
 
 ```text
 Install or check Visible Terminal Bridge (VTB) 0.5.3 for this client. Prefer the plugin.
-Release https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.3
-Guide https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation
+Release https://github.com/Prz1y/visible-terminal-bridge/releases/tag/v0.5.3
+Guide https://github.com/Prz1y/visible-terminal-bridge/wiki/Documentation
 
 Identify this client as Codex, Antigravity or DeepSeek Harness. Inspect the existing
 installation, registered plugins, broker and live sessions. Preserve other settings,
@@ -211,12 +211,12 @@ Keep credentials out of chat. Preserve active sessions and never replay uncertai
 
 ## Connect an agent
 
-The example authorizes one local practice terminal for Codex. To share it across clients, select all intended clients before the first setup. See [the handoff walkthrough](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Plugin-Handoff).
+The example authorizes one local practice terminal for Codex. To share it across clients, select all intended clients before the first setup. See [the handoff walkthrough](https://github.com/Prz1y/visible-terminal-bridge/wiki/Plugin-Handoff).
 
 <details>
 <summary><b>PowerShell setup</b>　Download, verify, install and register</summary>
 
-For a **new Windows installation**, download [manage.mjs](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/manage.mjs), [visible-terminal-bridge-0.5.3.tgz](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/visible-terminal-bridge-0.5.3.tgz) and [SHA256SUMS.txt](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/SHA256SUMS.txt) from the trusted release into one directory. Open a normal PowerShell there. Use Node.js 20.12+ on the Node 20 line, or Node 24 or 26, with npm. Choose an empty private directory with a physical parent. Keep the downloaded files outside it.
+For a **new Windows installation**, download [manage.mjs](https://github.com/Prz1y/visible-terminal-bridge/releases/download/v0.5.3/manage.mjs), [visible-terminal-bridge-0.5.3.tgz](https://github.com/Prz1y/visible-terminal-bridge/releases/download/v0.5.3/visible-terminal-bridge-0.5.3.tgz) and [SHA256SUMS.txt](https://github.com/Prz1y/visible-terminal-bridge/releases/download/v0.5.3/SHA256SUMS.txt) from the trusted release into one directory. Open a normal PowerShell there. Use Node.js 20.12+ on the Node 20 line, or Node 24 or 26, with npm. Choose an empty private directory with a physical parent. Keep the downloaded files outside it.
 
 ### Managed operator setup
 
@@ -283,7 +283,7 @@ Open a fresh conversation in Codex or Antigravity. Start DSH again if you select
 
 A single-session grant covers only the selected UUID. For a dedicated personal broker, `--all-sessions` covers existing and future sessions. Add `--manage-sessions` only when the agent should create, focus, close and forget terminals. Add `--secret-use` to that management scope only when Codex or Antigravity needs one-time environment references. Never give an agent the operator credentials.
 
-[Manager commands and rollback](bridge/scripts/Management.md) · [Manual setup and source builds](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation) · [First handoff](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/First-Session) · [Direct your agent](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Directing-Agents) · [Troubleshooting](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Troubleshooting)
+[Manager commands and rollback](bridge/scripts/Management.md) · [Manual setup and source builds](https://github.com/Prz1y/visible-terminal-bridge/wiki/Installation) · [First handoff](https://github.com/Prz1y/visible-terminal-bridge/wiki/First-Session) · [Direct your agent](https://github.com/Prz1y/visible-terminal-bridge/wiki/Directing-Agents) · [Troubleshooting](https://github.com/Prz1y/visible-terminal-bridge/wiki/Troubleshooting)
 
 ### Leave a progress note
 
@@ -321,21 +321,21 @@ A tail is a recent UTF-8 suffix of at most the requested byte count. Use 4–262
 
 In the standalone viewer, use `Ctrl+]` followed by a lowercase key. In Antigravity, use `Ctrl+Shift+F12` when that prefix appears in the status bar. DSH also has **Take control**, **Hand back** and **Detach** buttons.
 
-![VTB session manager on Windows Terminal. Codex controls lab-output while build is available. Details show the selected session, process and task.](https://raw.githubusercontent.com/wiki/Prz1y/visible-terminal-bridge-for-agent-clients/images/session-manager.png)
+![VTB session manager on Windows Terminal. Codex controls lab-output while build is available. Details show the selected session, process and task.](https://raw.githubusercontent.com/wiki/Prz1y/visible-terminal-bridge/images/session-manager.png)
 
 Outside the apps, the launcher is `vtbtui.cmd` on Windows or `vtbtui` on Unix. In the example, the local operator started `lab-output` and Codex now controls it. Preview with the arrow keys, attach with `Enter` or watch with `V`. Previewing and scrolling back leave the current writer in control.
 
 By default, typing takes control and sends the key to the program. At a boot menu, press `Ctrl+]`, release it, then press `t` to take over without sending a character. To give the keyboard back, end any private input first, then press `Ctrl+] g`. Use `Ctrl+] d` to detach. If you close a tab while holding control, the session can show `HUMAN OFFLINE`. Reattach to the same session, take control and hand it back explicitly.
 
-[Session manager](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Terminal-Guide#session-manager) · [Shortcuts and history](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Viewer) · [SSH, serial and BMC SOL](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/SIT) · [Command receipts](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/CLI-and-MCP) · [Save test logs](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Output)
+[Session manager](https://github.com/Prz1y/visible-terminal-bridge/wiki/Terminal-Guide#session-manager) · [Shortcuts and history](https://github.com/Prz1y/visible-terminal-bridge/wiki/Viewer) · [SSH, serial and BMC SOL](https://github.com/Prz1y/visible-terminal-bridge/wiki/SIT) · [Command receipts](https://github.com/Prz1y/visible-terminal-bridge/wiki/CLI-and-MCP) · [Save test logs](https://github.com/Prz1y/visible-terminal-bridge/wiki/Output)
 
 ## Protocol and connections
 
-[VTB Protocol 3](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Protocol) defines session creation, screen reads and lease handoff. The plugins connect to the local broker over a Windows named pipe or a Unix domain socket. The separate CLI and MCP adapters also support an SSH relay.
+[VTB Protocol 3](https://github.com/Prz1y/visible-terminal-bridge/wiki/Protocol) defines session creation, screen reads and lease handoff. The plugins connect to the local broker over a Windows named pipe or a Unix domain socket. The separate CLI and MCP adapters also support an SSH relay.
 
-Inside the shared terminal, `ssh`, a serial client or a SOL client connects to the device under test. An ordinary SSH server needs no VTB installation. [How it works](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/How-It-Works) · [Adapter reference](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Adapter-Reference) · [Read-only protocol example](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/bridge/examples/observer.mjs)
+Inside the shared terminal, `ssh`, a serial client or a SOL client connects to the device under test. An ordinary SSH server needs no VTB installation. [How it works](https://github.com/Prz1y/visible-terminal-bridge/wiki/How-It-Works) · [Adapter reference](https://github.com/Prz1y/visible-terminal-bridge/wiki/Adapter-Reference) · [Read-only protocol example](https://github.com/Prz1y/visible-terminal-bridge/blob/main/bridge/examples/observer.mjs)
 
-VTB 0.5.3 requires Protocol 3. Protocol 2 is retired. Existing terminals cannot move to a new broker. [Plan your upgrade](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation).
+VTB 0.5.3 requires Protocol 3. Protocol 2 is retired. Existing terminals cannot move to a new broker. [Plan your upgrade](https://github.com/Prz1y/visible-terminal-bridge/wiki/Installation).
 
 ## License
 
@@ -349,4 +349,4 @@ Thank you to [@saog0721](https://github.com/saog0721) for funding the OpenAI API
 
 Built with Codex. Designed for humans. Claude is not officially supported.
 
-[Back to top](#visible-terminal-bridge-vtb) · [简体中文](#简体中文)
+[Back to top](#visible-terminal-bridge) · [简体中文](#简体中文)
