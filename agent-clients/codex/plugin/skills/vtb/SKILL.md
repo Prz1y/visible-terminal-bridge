@@ -21,7 +21,7 @@ For a verified, available session that you are authorized to write to, append `-
 
 For interactive requests only, prefer the current thread's built-in terminal. Inventory and read-only checks need no panel. Before opening one verify `read` and `open` on the agent grant. Reuse the verified VTB session or create one with `{"op":"create","attach":false}`. Keep the VTB session UUID, the adapter's `session_id`, and the app terminal ID separate. Never use a VTB UUID to open an app panel.
 
-1. Read `read_thread_terminal`. For a new panel, run the assigned `agent-clients/codex/scripts/terminal.py list` first, then use `open_in_codex({target:{type:"terminal"}})` in this thread. Wait for actual output and read the terminal again. Never disturb a busy shell.
+1. Read `read_thread_terminal`. For a new panel, run the assigned `agent-clients/codex/scripts/terminal.py list` first, then use `open_in_codex({target:{type:"terminal"}})` in this thread. If the app reports `queued`, wait for the thread to be visible and the shell to start. Read the terminal again before pairing. Never create a second SSH session for an empty tab. Never disturb a busy shell.
 2. On Windows, run `python "<terminal.py>" match --line "<idle local prompt>"`, adding `--contains` for distinctive visible text. When a fresh tab was explicitly opened, use `--exclude-target PID:creation` for each pre-existing shell observed by `list`. Never exclude a candidate to force selection of an existing tab. Confirm the unique target with `read --target PID:creation`. Stop on ambiguity, pending input or a restricted profile. Use only a dedicated `codex-viewer` human binding for the panel. Run this skill's helper from the command tool.
 
 ```text

@@ -1,147 +1,107 @@
 # Visible Terminal Bridge (VTB)
 
-**VTB 0.5.3 (dev) · Protocol 3** · [简体中文](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started-zh-CN) · [中文安装提示词](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started-zh-CN#让-agent-帮你安装) · [Install](#install-with-your-agent) · [Clients](#connect-an-agent) · [What’s new](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Release-Notes) · [Wiki](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation)
+**0.5.3 · Plugin-first · Protocol 3**　[Download v0.5.3](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.3) · [Install](#install-with-your-agent) · [Upgrade](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation#upgrading-to-053) · [What changed](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Release-Notes#053) · [Wiki](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation)
 
-**VTB lets you and an AI agent take turns in the same live terminal.** Watch a command run, take the keyboard when the program needs a decision, then hand it back. Both of you see the result in the same shell, with its working directory and SSH connection intact.
+**VTB 0.5.3 优先使用插件。** Codex、Antigravity、DeepSeek Harness 直接连接同一个本机 Broker，无需配置 VTB MCP。客户端外运行 `vtbtui`，原有 CLI 仍可备用。[中文安装提示词](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started-zh-CN#让-agent-帮你安装) · [中文文档](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation-zh-CN)
 
-For **system integration testing (SIT)** and hardware development, VTB can serve as a shared SSH and serial terminal. When a server reboots and SSH drops, a separate serial console can still show the boot sequence from firmware to kernel. Scroll back to check a POST message while the agent watches for the next one.
+**Use the plugin in your agent client.** Watch a command run in its terminal, take the keyboard when a decision comes up, then hand it back. Another authorized client can pick up the same working directory, running process and SSH login while the broker and session stay alive.
+
+| Where you work | Recommended entry point | What opens |
+| --- | --- | --- |
+| [Codex Desktop](agent-clients/codex/README.md) | `$visible-terminal-bridge:vtb` plugin skill and Direct adapter | The current Windows thread’s terminal |
+| [Google Antigravity](agent-clients/antigravity/README.md) | `vtb` plugin skill and Direct adapter | A Terminal tab in the foreground Software Engineering conversation on Windows |
+| [DeepSeek Harness](agent-clients/deepseek-harness/README.md) | Native `vtb_*` tools | A VTB sidebar tab in a configured local main chat |
+| Outside these clients | `vtbtui` | A session picker for watching, taking over and handing back |
+| Scripts or a client without plugin support | The assigned VTB CLI | Scriptable operations on the same broker |
+
+**No VTB MCP server is required for these plugins.** The [stdio MCP adapter](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/CLI-and-MCP) remains available for existing integrations. Keep the host’s approvals and permission profile in place.
 
 ## Install with your agent
 
-**For the 0.5.3 development build**, use the [direct client plugins](#connect-an-agent) in this checkout. To build the installable archive, run these commands from the repository root with a new output directory.
-
-```sh
-cd bridge
-npm ci
-npm run package -- ../dist-0.5.3
-```
-
-Install the local build in an empty directory with the [installation manager](bridge/scripts/Management.md). It verifies the archive, checks for live workloads before switching versions and keeps managed grants separate from the application files. Use a trusted digest when installing a downloaded archive. The example computes it only for the build you just made.
-
-```powershell
-# In bridge/ after the build above
-$root = Join-Path $env:LOCALAPPDATA 'VTB-managed'
-$archive = Resolve-Path '../dist-0.5.3/visible-terminal-bridge-0.5.3.tgz'
-$digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
-node scripts/manage.mjs install $archive --root $root --sha256 $digest
-$manager = Join-Path $root 'manage.mjs'
-node $manager cli --root $root -- start
-node $manager tui --root $root --
-```
-
-In the TUI, press `N` for a new shell or `C` for a shell with output capture. Enter a name, press Enter, select the session and press Enter to attach. Use `Ctrl+]` then `d` to leave it running and `Q` to quit the manager. [Connect your clients](#connect-an-agent) to that same session.
-
-**For the published 0.5.1 release**, copy the following prompt into your agent. Its archive predates the direct plugins.
+Copy this request into the client you want to set up. For an existing installation, [review the upgrade path](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation#upgrading-to-053) first. Live terminals stay on their original broker.
 
 ```text
-Install Visible Terminal Bridge (VTB) 0.5.1 for the agent client I am using.
-Release https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.1
-Setup guides https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation
+Install Visible Terminal Bridge (VTB) 0.5.3 for this client, plugin first.
+Release https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.3
+Guide https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Documentation
 
-Check my current installation, Node.js, npm and active sessions. Preserve my settings and
-running terminals. Use my regular user account. Download visible-terminal-bridge-0.5.1.tgz
-and SHA256SUMS.txt, verify the SHA-256 checksum, then install in a separate directory.
-Use the matching Codex, Antigravity or DeepSeek Harness adapter under agent-clients/ in
-the package. If the client is unclear, ask me. Follow its setup guide, use a dedicated
-grant and keep human takeover enabled. Keep credentials out of chat.
-Start the broker and check version 0.5.1, Protocol 3 and ready status from this client.
-Test input and screen reading in a temporary local terminal. Close only your test session.
-Give me the install path and the exact command to open vtbtui for this runtime.
-Report what passed and whether I need to reload the client.
+Identify this host as Codex, Antigravity or DeepSeek Harness. Inspect existing VTB
+installs, active terminals and plugin registrations. Preserve work and other settings.
+Use a normal operator shell. Verify manage.mjs and visible-terminal-bridge-0.5.3.tgz
+against SHA256SUMS.txt from the trusted release before running anything.
+Use the managed installer. Keep a shared local broker and separate agent and human
+viewer grants. Preview the scope for this client. Use one authorized session by default.
+Register the generated plugin through the host. Do not add a VTB MCP server.
+Verify version 0.5.3, Protocol 3, ready, the expected identities and the actual plugin.
+In an authorized disposable shell, show a marker inside this client and reconnect to
+the same shell. Report any required reload, the install path and the vtbtui launcher.
+Keep secrets out of chat. Do not stop existing terminals or repeat uncertain input.
 ```
-
-[Download 0.5.1](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.1) · [Manual installation and upgrades](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation) · [Windows demo](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started#try-it-on-windows-11) · [Linux and macOS](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Terminal-Guide#unix-quick-start)
-
-**After installation**　[First handoff](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/First-Session) · [Using vtbtui](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/TUI) · [Direct your agent](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Directing-Agents)
 
 ## Connect an agent
 
-**One session can appear in all three clients.** For interactive work, each plugin opens or reuses a view of the selected terminal inside the app. Inventory and screen checks can run without opening a panel. The [agent adapter](agent-clients/direct.mjs) and the human viewer share the same local broker without an MCP server.
-
-| Plugin and setup guide | Where the terminal appears |
-| --- | --- |
-| [Codex](agent-clients/codex/README.md) | The `$visible-terminal-bridge:vtb` skill pairs the current Windows Desktop thread’s terminal with the session. |
-| [Google Antigravity](agent-clients/antigravity/README.md) | The `vtb` skill uses the foreground conversation’s Terminal in the Windows app’s Software Engineering layout. |
-| [DeepSeek Harness (DSH)](agent-clients/deepseek-harness/README.md) | In a configured local main chat, `vtb_attach` shows the selected session in the sidebar. `vtb_acquire` and `vtb_create` request a view by default. |
-
-Start from this checkout with dependencies installed in `bridge/`, or from the root of a package built from it at `<prefix>/node_modules/visible-terminal-bridge/`. Keep the host’s approvals and sandbox restrictions.
-
-**Antigravity** checks for an existing viewer first. To open a new one, it uses a unique Terminal or New Terminal control, or the Terminal action on New Tab. If those controls are hidden, it can expand a verified collapsed Overview and look for Terminal. The helper checks the new shell and focus before starting the [viewer](agent-clients/view.mjs). It stops if the window, control or target is ambiguous.
-
-**DSH on Windows** with the default `workspace-write` and `ask` settings uses the plugin’s **VTB** tab. Keep the local chat visible. The authenticated DSH client and a [viewer worker](agent-clients/deepseek-harness/viewer-worker.mjs) display the authorized session without launching another shell. The client confirms the first rendered screen. Other supported configurations can use DSH’s terminal controller to launch the viewer under the current policy. The plugin leaves DSH’s standard terminal launcher unchanged.
-
-If a client cannot confirm its panel, keep the session running and use `vtbtui` outside the app. The plugins do not automatically launch a separate Windows Terminal.
+For a **new Windows installation**, download [manage.mjs](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/manage.mjs), [visible-terminal-bridge-0.5.3.tgz](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/visible-terminal-bridge-0.5.3.tgz) and [SHA256SUMS.txt](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/download/v0.5.3/SHA256SUMS.txt) from the trusted release into one directory. Open a normal PowerShell there. Use Node.js 20.12+ on the Node 20 line, or Node 24 or 26, with npm. Choose an empty private directory with a physical parent. Keep the downloaded files outside it.
 
 ### Managed operator setup
 
-In the same operator shell, select one existing session and the clients you want. Run the first setup command to preview the grants. Review the output before applying it.
-
 ```powershell
-node $manager cli --root $root -- list --status active
-$id = '<paste the exact session UUID>'
-node $manager clients --root $root -- setup --clients codex,antigravity,dsh --session $id
-node $manager clients --root $root -- setup --clients codex,antigravity,dsh --session $id --apply
-node $manager clients --root $root -- doctor
+$root = Join-Path $env:LOCALAPPDATA 'VTB-managed'
+$archive = 'visible-terminal-bridge-0.5.3.tgz'
+$checks = Get-Content -LiteralPath .\SHA256SUMS.txt -ErrorAction Stop
+foreach ($name in @('manage.mjs', $archive)) {
+    $hash = (Get-FileHash -LiteralPath $name -Algorithm SHA256 -ErrorAction Stop).Hash
+    if ($checks -notcontains "$hash  $name") { throw "Checksum mismatch for $name" }
+}
+node .\manage.mjs install $archive --root $root --sha256 $hash
+if ($LASTEXITCODE) { throw 'Installation failed' }
+$manager = Join-Path $root 'manage.mjs'
+node $manager cli --root $root -- start
+if ($LASTEXITCODE) { throw 'Check the broker before continuing' }
+node $manager status --root $root
 ```
 
-To register the selected hosts using their official CLIs, install Python 3.11+ and run the following commands from the same operator shell. Inspect the preview before applying it. If a host executable is missing, use `--codex-cli`, `--agy-cli` or `--dsh-cli` with its absolute path. Use `--only dsh` to handle one host at a time.
-
-```powershell
-node $manager clients --root $root -- register
-node $manager clients --root $root -- register --apply
-node $manager clients --root $root -- doctor --hosts
-```
-
-Alternatively, use the `commands` returned by setup with the respective host plugin managers. Each array is one executable followed by its arguments. The installed plugins have separate agent and human permissions. The doctor checks file consistency and authenticates both identities against the selected broker. Verify the panel in the host as well. Use the [management guide](bridge/scripts/Management.md) for renewal, upgrades, rollback and removal.
-
-For a dedicated personal broker, `--all-sessions` replaces `--session UUID` and covers all current and future terminals. Add `--manage-sessions` only to allow creation, focus, closing and forgetting. Add `--secret-use` only to let Codex and Antigravity use one-time environment references. A session-specific installation cannot create terminals. To refresh existing files after a version switch, run `setup --apply` with no new scope. The setup command refuses to silently recreate a revoked grant.
+The host registration commands below use Python 3.11+ and each selected host’s official CLI. Initialize that client’s profile first. On Windows the Antigravity panel helper also needs `pywinauto` and `pywin32`. Finish pending DSH work and fully quit DSH before registering its local plugin.
 
 ### Share one session
 
-Keep the current broker, active shells and existing grants. Each app needs two identities on the same session UUID. The agent uses `read` and `open` to request a view, plus `lease` and `input` to type. Its separate human viewer uses `read`, `attach` and `human-input`. The example also enables scrollback and private input for that viewer.
-
-<details>
-<summary>Operator setup for one existing terminal in PowerShell</summary>
-
-Leave the [demo terminal](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Getting-Started#try-it-on-windows-11) running after handoff. In the original operator shell, verify the selected broker’s `$cli` and the terminal’s `$session.id`. Edit `$missing` to include only new assignments. For example, if Codex already has its agent grant and needs a viewer, use `$missing = 'codex-viewer'`. Managed bindings persist across broker restarts.
+In the same operator shell, create a disposable local terminal with output capture. To share an existing terminal, use `node $manager cli --root $root -- list --status active` and set `$id` to its full UUID instead of creating one. Choose `codex`, `antigravity`, `dsh` or a comma-separated list such as `'codex,antigravity,dsh'`. Only include clients you have installed.
 
 ```powershell
-$missing = 'codex', 'codex-viewer', 'antigravity', 'antigravity-viewer', 'dsh', 'dsh-viewer'
-$broker = node $cli info | ConvertFrom-Json
-$live = node $cli list --status active | ConvertFrom-Json
-if ($broker.health.status -ne 'ready' -or $broker.access.role -ne 'control' -or !$session.id -or $session.id -notin $live.id) {
-    throw 'Select the original operator shell and a running terminal.'
-}
-$bindings = @{}
-foreach ($file in Get-ChildItem -LiteralPath $broker.runtimeDirectory -Filter 'binding-*.json' -File -ErrorAction Stop) {
-    $policy = (Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop).policy
-    if ($policy.displayName -notin $missing) { continue }
-    if ($policy.sessions -notcontains '*' -and $policy.sessions -notcontains $session.id) { continue }
-    if ($bindings.ContainsKey($policy.displayName)) { throw 'Multiple matching bindings. Check the existing assignment.' }
-    $bindings[$policy.displayName] = $file.FullName
-}
-foreach ($name in $missing) {
-    if ($bindings.ContainsKey($name)) { continue }
-    if ($name -like '*-viewer') {
-        $grant = node $cli grant --managed --role human --name $name --session $session.id `
-            --allow read --allow attach --allow human-input --allow history --allow private-input | ConvertFrom-Json
-    } else {
-        $grant = node $cli grant --managed --require-conversation --role agent --name $name `
-            --session $session.id --allow read --allow lease --allow input --allow open | ConvertFrom-Json
-    }
-    if ($LASTEXITCODE -ne 0 -or !$grant.bindingFile) { throw "Grant failed for $name" }
-    $bindings[$name] = $grant.bindingFile
-}
+$session = node $manager cli --root $root -- new --name first-handoff --capture-output --no-attach | ConvertFrom-Json
+if ($LASTEXITCODE -or !$session.id) { throw 'Inspect the session list before retrying' }
+$id = $session.id
+$clients = 'codex'
+node $manager clients --root $root -- setup --clients $clients --session $id
 ```
 
-Keep the paths in `$bindings` local. Verify the role, permissions and session scope for each assignment. The example skips existing managed bindings. Creating new terminals and capturing command logs require separate `create` and `history` permissions on the agent. A new terminal also needs viewer access to its UUID.
+Review the session and roles. Each client gets its own agent and human viewer identities. Apply that scope, check the bindings and preview registration.
 
-- For Codex and Antigravity, use the agent path (for example `$bindings.codex`) with `direct.mjs` and the human path (`$bindings['codex-viewer']`) with the panel helper.
-- For DSH, pass `--binding $bindings.dsh --viewer-binding $bindings['dsh-viewer']` to `start.mjs`. A first DSH start without a shared binding creates a separate broker.
+```powershell
+node $manager clients --root $root -- setup --clients $clients --session $id --apply
+if ($LASTEXITCODE) { throw 'Check the assignments' }
+node $manager clients --root $root -- doctor
+node $manager clients --root $root -- register
+```
 
-</details>
+After checking the host names and paths, register the plugins and open the session picker.
 
-Check that each client reports the same `runtimeId`, `brokerInstanceId` and session UUID. At an empty local PowerShell prompt, ask Codex to acquire control, run `Write-Output ('VTB_' + $PID)`, verify the printed process ID and release. Ask Antigravity to check the marker in its own tab. DSH can watch with `vtb_read`. Each new writer acquires control and inspects a fresh snapshot. Keep credentials, leases and private input out of the handoff.
+```powershell
+node $manager clients --root $root -- register --apply
+if ($LASTEXITCODE) { throw 'Inspect host registration before retrying' }
+node $manager clients --root $root -- doctor --hosts
+& "$root\vtbtui.cmd"
+```
+
+Open a fresh conversation in Codex or Antigravity. Start DSH again if you selected it. Ask the agent to show the assigned session, read the prompt and run `Write-Output ('VTB_' + $PID)` in the idle demo PowerShell. Release control and rejoin by UUID. Confirm the same marker and PID. Closing a tab detaches its view. Exiting the shell ends the session.
+
+- **Codex** needs a visible thread and a uniquely matched idle shell. If a tab is queued, wait for the shell prompt. A Codex terminal ID and a VTB UUID identify different things.
+- **Antigravity** needs the intended conversation in the foreground. A blank draft can lack the Terminal control. Open an existing idle conversation in the right workspace.
+- **DSH** on Windows with `workspace-write` and `ask` can use **Connect to VTB** in the sidebar. Paste the full UUID and choose **Open** or **View only**. If the old UI remains after upgrading, quit the idle app completely and reopen it.
+- **Outside the apps**, use the generated `vtbtui` launcher. The Windows example uses its full path. Add the install directory to your own PATH to type just `vtbtui`. Confirm the runtime if you have multiple installs.
+
+A single-session grant covers only the selected UUID. For a dedicated personal broker, `--all-sessions` covers existing and future sessions. Add `--manage-sessions` only when the agent should create, focus, close and forget terminals. Use `--secret-use` only when Codex or Antigravity needs one-time environment references. Never give an agent the operator credentials.
+
+[Manager commands and rollback](bridge/scripts/Management.md) · [Manual setup and source builds](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation) · [First handoff](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/First-Session) · [Direct your agent](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Directing-Agents) · [Troubleshooting](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Troubleshooting)
 
 ### Leave a progress note
 
@@ -177,9 +137,11 @@ A tail is a recent UTF-8 suffix of at most the requested byte count. Use 4–262
 
 ## Share the keyboard
 
+In the standalone viewer, use `Ctrl+]` followed by a lowercase key. In Antigravity, use `Ctrl+Shift+F12` when that prefix appears in the status bar. DSH also has **Take control**, **Hand back** and **Detach** buttons.
+
 ![VTB session manager on Windows Terminal. Codex controls lab-output while build is available. Details show the selected session, process and task.](https://raw.githubusercontent.com/wiki/Prz1y/visible-terminal-bridge-for-agent-clients/images/session-manager.png)
 
-Outside the apps, use the generated `vtbtui.cmd` on Windows or `vtbtui` on Unix under the installation root. Put that directory on your user PATH for the short `vtbtui` command. If another installation is already on PATH, use the absolute launcher path. In the example, the local operator started `lab-output` and Codex now controls it. Preview with the arrow keys, attach with `Enter` or watch with `V`. Previewing and scrolling back leave the current writer in control.
+Outside the apps, the launcher is `vtbtui.cmd` on Windows or `vtbtui` on Unix. In the example, the local operator started `lab-output` and Codex now controls it. Preview with the arrow keys, attach with `Enter` or watch with `V`. Previewing and scrolling back leave the current writer in control.
 
 By default, typing takes control and sends the key to the program. At a boot menu, press `Ctrl+]`, release it, then press `t` to take over without sending a character. To give the keyboard back, end any private input first, then press `Ctrl+] g`. Use `Ctrl+] d` to detach. If you close a tab while holding control, the session can show `HUMAN OFFLINE`. Reattach to the same session, take control and hand it back explicitly.
 
@@ -190,6 +152,8 @@ By default, typing takes control and sends the key to the program. At a boot men
 [VTB Protocol 3](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Protocol) defines session creation, screen reads and lease handoff. The plugins connect to the local broker over a Windows named pipe or a Unix domain socket. The separate CLI and MCP adapters also support an SSH relay.
 
 Inside the shared terminal, `ssh`, a serial client or a SOL client connects to the device under test. An ordinary SSH server needs no VTB installation. [How it works](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/How-It-Works) · [Adapter reference](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Adapter-Reference) · [Read-only protocol example](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/blob/main/bridge/examples/observer.mjs)
+
+Use this for software builds, SSH, serial consoles and BMC SOL. [See the SIT examples](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/SIT).
 
 VTB 0.5.3 requires Protocol 3. Protocol 2 is retired. Existing terminals cannot move to a new broker. [Plan your upgrade](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Installation).
 

@@ -2,6 +2,8 @@
 
 The `vtb` skill keeps one direct connection to a local VTB broker per conversation. It uses Antigravity's command and task tools. The plugin registers no MCP server.
 
+**0.5.3 · Plugin first.** Register the generated plugin and keep the assigned CLI as a fallback. The legacy skill and `mcp_config.example.json` are for existing MCP integrations only.
+
 ## Install
 
 With a managed installation, follow the [operator setup](../../README.md#connect-an-agent) for `antigravity`. Register the generated `clients/agent-clients/antigravity/plugin` path in the CLI. The steps below cover a manual assignment.
@@ -23,6 +25,8 @@ With a managed installation, follow the [operator setup](../../README.md#connect
 
    On Windows, run the install from the physical directory. Antigravity CLI 1.6.4 can fail to copy a plugin through a directory junction. For manual installation, copy the contents of `agent-clients/antigravity/plugin/` into a new `.agents/plugins/visible-terminal-bridge/` directory in your workspace or `~/.gemini/config/plugins/visible-terminal-bridge/` for your account.
 3. Open a new conversation. Give the agent the absolute VTB root and the assigned selector path. Choose the plugin's `vtb` skill and ask it to list active sessions and who controls each one. Verify the broker and grant before requesting input.
+
+Select an existing local conversation in the intended workspace. A blank draft may have no Overview or Terminal action. Leave any unrelated terminal alone.
 
 ## Use the built-in Terminal
 

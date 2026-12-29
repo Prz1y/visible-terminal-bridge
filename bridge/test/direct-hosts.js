@@ -116,6 +116,16 @@ await isolated(async ({ env, peer, hello, info }) => {
     views: [], permissions: ['read', 'attach', 'human-input'], managed: true });
   const host = fixture();
   const { agent, rpc } = host;
+  // The public panel API intentionally hides internal errors. Keep only a
+  // worker error code in this isolated test so a failed frame is actionable.
+  let failure;
+  const observe = worker => {
+    worker.on('message', message => {
+      if (message.type === 'error') failure = message.code;
+    });
+    worker.once('error', error => { failure = error.code ?? error.name; });
+  };
+  process.on('worker', observe);
   const native = installPanels(host.ctx, (a, s, signal, request) =>
     show({ op: 'attach', session: s, readOnly: request.readOnly }, signal, request));
   const show = panelCalls(agent, env.VTB_RUNTIME_DIR, viewer.bindingFile, async request => {
@@ -136,7 +146,10 @@ await isolated(async ({ env, peer, hello, info }) => {
       const { panels } = (await rpc('watch', { after: revision })).value;
       assert.equal(panels.length, 1);
       const { panelId } = panels[0];
-      const frame = (await rpc('frame', { panelId })).value;
+      const reply = await rpc('frame', { panelId });
+      assert.ok(reply.ok && Array.isArray(reply.value?.rows),
+        `Missing DSH ${readOnly ? 'observer' : 'interactive'} frame: ${failure ?? reply.error?.code ?? 'no rows'}`);
+      const frame = reply.value;
       assert.ok(frame.rows.some(row => row.includes('GUIDE_READY')));
       assert.equal(frame.readOnly, readOnly);
       assert.ok((await rpc('ready', { panelId, revision: frame.revision })).ok);
@@ -166,6 +179,7 @@ await isolated(async ({ env, peer, hello, info }) => {
     }
     console.log('PASS DSH manual observe and interactive modes, reuse, isolation and reconnection to the same PTY');
   } finally {
+    process.off('worker', observe);
     await host.close();
     await admin.call('revoke', { principalId: viewer.principalId });
   }

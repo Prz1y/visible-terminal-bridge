@@ -2,9 +2,11 @@
 
 Use a normal operator shell, Node.js 20.12+ on the Node 20 line, or Node 24 or 26, and the npm supplied with Node. Keep the checkout and the verified package outside the installation directory. Choose an empty, private directory on a local drive, with an existing physical parent. Avoid symlinks and junctions. The manager refuses an unrelated installation, including an older manual VTB prefix.
 
+In 0.5.3, prefer the client plugin. Codex and Antigravity use Direct through their host command tools. DSH registers native tools. The manager provisions separate identities for the agent and its human viewer. Use `vtbtui` outside the apps and keep the CLI for scripts or fallback. Existing MCP integrations are optional.
+
 ## Install on Windows
 
-From the repository root, select the package and its SHA-256 from a trusted release record or your own trusted build. A locally computed digest alone cannot authenticate a downloaded package.
+The [0.5.3 release](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/releases/tag/v0.5.3) includes a standalone `manage.mjs`. Verify both the manager and the archive with `SHA256SUMS.txt` before executing them. From the download directory, use `.\manage.mjs` in place of `.\bridge\scripts\manage.mjs` below. From the repository root, select the package and its SHA-256 from a trusted release record or your own trusted build. A locally computed digest alone cannot authenticate a downloaded package.
 
 ```powershell
 $root = Join-Path $env:LOCALAPPDATA 'VTB-managed'
@@ -47,7 +49,7 @@ node $manager clients --root $root -- doctor --hosts
 
 `register` and `unregister` preview by default. Add `--only codex`, `--only antigravity` or `--only dsh` for one host. Add `--codex-cli FILE`, `--agy-cli FILE` or `--dsh-cli FILE` to select an absolute executable. The host check looks at the current user's local registrations. A different plugin source or a modified profile causes a conflict. Inspect the original installation and leave it untouched until ownership is clear. If a host command fails after another succeeds, inspect `doctor --hosts` and rerun the same request after addressing the reported host.
 
-Open a fresh Codex or Antigravity conversation. In DSH reload the plugin and request `vtb_overview`. Verify the expected viewer in each UI. The doctor confirms local files and identities, but cannot certify an open tab or an active model's tool inventory.
+Open a fresh Codex or Antigravity conversation. In DSH, finish active work, quit the app completely and reopen it if it still shows an older plugin. Check `vtb_overview` and the **Open** and **View only** actions in **Connect to VTB**. Verify the expected viewer in each UI. The doctor confirms local files and identities, but cannot certify an open tab or an active model's tool inventory.
 
 The manager creates `vtbtui.cmd` on Windows and `vtbtui` on Unix. It does not change PATH. Launch `& "$root\vtbtui.cmd"` in PowerShell or `"$root/vtbtui"` on Unix. These launchers follow the active package and use the managed broker. In Unix environments choose a short physical root to fit the local socket path.
 

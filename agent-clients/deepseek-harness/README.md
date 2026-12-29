@@ -2,6 +2,8 @@
 
 The Cordis bundle registers native `vtb_*` tools and the `visible-terminal-bridge` skill. With a separate viewer assignment, the active DSH chat shows the shared terminal in its sidebar. Each Agent reuses its own connection pool and conversation. DSH guards and approvals apply before dispatch. The broker enforces its grant, screen revision and human takeover.
 
+**0.5.3 · Plugin first.** The plugin registers 20 native tools with DSH. No VTB MCP server is needed. To share existing terminals, select the same broker as your other clients before the first start.
+
 ## Connect
 
 With a managed installation, follow the [operator setup](../../README.md#connect-an-agent) for `dsh`. Use the stable `clients/agent-clients/deepseek-harness` link shown by setup. Keep the generated `.local/` assignments in that folder. Reload the plugin after a version switch. A missing or invalid active install stops startup. Use the operator's `clients` diagnostic command before trying again. The following instructions cover a manual installation.
@@ -29,6 +31,8 @@ $link = $bundle.Replace('\', '/')
 ```
 
 For an upgrade, finish pending calls and release control first. Replace the old bundle link and reload DSH so its Cordis patch registers `vtb-tools`. Remove a separately configured legacy VTB MCP entry if present. Keep binding files and `.local/` private. Reload the plugin after changing the selected binding.
+
+An open DSH process can retain the previous plugin after an upgrade. If the new **View only** action is missing, finish pending calls, fully quit the idle app and reopen it. Closing to the tray can leave the old process running. Try **Connect to VTB** again with the original UUID. Keep the existing access policy.
 
 ## Check and hand off
 

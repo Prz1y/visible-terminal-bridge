@@ -1,6 +1,6 @@
 ---
 name: visible-terminal-bridge
-description: Use for authorized interactive SSH, serial/BMC SOL, machine tests, TUIs and terminal handoff. Invoke only on execution requests.
+description: Compatibility guide for authorized terminal work with an existing legacy assignment. Prefer the VTB plugin. Invoke only on execution requests.
 ---
 
 # Visible Terminal Bridge

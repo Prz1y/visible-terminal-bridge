@@ -19,7 +19,7 @@ For a verified, available session that you are authorized to write to, append `-
 
 ## Show the terminal for interactive work
 
-Reuse the matching managed session. Only create a new one when needed with `{"op":"create","attach":false}`. On Windows, use the Antigravity App's own Terminal tab. Keep the intended conversation in the foreground. Run this skill's helper with the assigned paths, session, broker and separate human `antigravity-viewer` binding.
+Reuse the matching managed session. Only create a new one when needed with `{"op":"create","attach":false}`. On Windows, use the Antigravity App's own Terminal tab. Keep the intended Software Engineering conversation in the foreground. A blank draft may lack Terminal controls. Preserve the session and use `vtbtui` if the intended conversation is unavailable. Run this skill's helper with the assigned paths, session, broker and separate human `antigravity-viewer` binding.
 
 ```text
 python -B "<skill>/scripts/panel.py" --root "<VTB root>" --node "<node.exe>" --cli "<installed src/cli.js>" --env-file "<antigravity.env>" --binding "<viewer binding>" --session UUID --broker-instance UUID --agy-prefix ctrl-shift-f12

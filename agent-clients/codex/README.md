@@ -4,6 +4,8 @@ For interactive work, the `$visible-terminal-bridge:vtb` skill asks Codex Deskto
 
 With a managed installation, follow the [operator setup](../../README.md#connect-an-agent) for `codex`. Use its generated `clients/` directory as the marketplace root. For a manual assignment, run the commands below from this checkout with dependencies installed in `bridge/`, or from a package built from it. To keep an existing broker and terminals, append `--cli "<absolute path to the installed src/cli.js>"` to the direct adapter command to load that installation’s libraries.
 
+**0.5.3 · Plugin first.** Register the generated marketplace plugin for routine work. Keep the assigned CLI as a fallback. The older standalone `codex-visible-terminal` skill is a compatibility entry.
+
 ## Install
 
 1. Use Node.js 20.12+ on the Node 20 line, or Node.js 24 or 26. For the Windows Desktop panel, also install Python 3. Keep your existing broker and [check the two assignments](../../README.md#share-one-session) for the same terminal.
@@ -29,6 +31,8 @@ With a managed installation, follow the [operator setup](../../README.md#connect
    ```
 
 3. Open a new Codex conversation. Keep the absolute paths for the VTB root, Node executable, installed CLI, agent selector and separate viewer binding in local instructions. Keep credentials out of prompts. Try `Use $visible-terminal-bridge:vtb to list active sessions and who controls them.`
+
+Open a fresh thread after registration. If a terminal request is queued while the desktop is locked or the thread is hidden, wait for a visible prompt in that thread. Check the live session before another attempt.
 
 ## Use the built-in terminal
 
