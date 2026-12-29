@@ -1,5 +1,9 @@
 # Visible Terminal Bridge for Codex
 
+**简体中文**　[中文安装与使用](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Codex-zh-CN) · [复制安装提示词](../../README.md#让-agent-帮你安装) · [跨客户端接力](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Plugin-Handoff-zh-CN)　|　[English setup](#install)
+
+在 Codex Desktop 里优先使用 `$visible-terminal-bridge:vtb` 插件技能。打开项目的当前对话，在内置终端里核对已授权的 VTB 会话。若标签还在排队，先等 Shell 提示符出现，再确认已接回原终端。不要把 Codex 标签 ID 当作 VTB 会话 UUID。
+
 For interactive work, the `$visible-terminal-bridge:vtb` skill asks Codex Desktop to show the selected session in the current thread’s terminal. You can watch and take the keyboard there. The agent uses Codex’s command and stdin tools with the [direct adapter](../direct.mjs). Both sides share a shell without starting an MCP server.
 
 With a managed installation, follow the [operator setup](../../README.md#connect-an-agent) for `codex`. Use its generated `clients/` directory as the marketplace root. For a manual assignment, run the commands below from this checkout with dependencies installed in `bridge/`, or from a package built from it. To keep an existing broker and terminals, append `--cli "<absolute path to the installed src/cli.js>"` to the direct adapter command to load that installation’s libraries.

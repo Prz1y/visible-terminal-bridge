@@ -1,5 +1,9 @@
 # DeepSeek Harness plugin
 
+**简体中文**　[中文安装与使用](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/DeepSeek-Harness-zh-CN) · [复制安装提示词](../../README.md#让-agent-帮你安装) · [跨客户端接力](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Plugin-Handoff-zh-CN)　|　[English setup](#connect)
+
+DSH 插件提供 20 个原生 `vtb_*` 工具，无需配置 VTB MCP。想接回已有终端时，在本地主对话右侧的新标签页选择“连接 VTB 终端”，粘贴完整会话 UUID，再选“打开”或“只读查看”。要与其他客户端接力，首次配置时就选用同一个 Broker。
+
 The Cordis bundle registers native `vtb_*` tools and the `visible-terminal-bridge` skill. With a separate viewer assignment, the active DSH chat shows the shared terminal in its sidebar. Each Agent reuses its own connection pool and conversation. DSH guards and approvals apply before dispatch. The broker enforces its grant, screen revision and human takeover.
 
 **0.5.3 · Plugin first.** The plugin registers 20 native tools with DSH. No VTB MCP server is needed. To share existing terminals, select the same broker as your other clients before the first start.
