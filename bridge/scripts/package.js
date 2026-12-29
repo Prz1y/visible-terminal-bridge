@@ -19,6 +19,11 @@ for (const file of ['README.md', 'LICENSE', '.agents/plugins/marketplace.json',
   'agent-clients/direct.mjs', 'agent-clients/view.mjs']) {
   await cp(path.join(root, '..', file), path.join(stage, file));
 }
+for (const entry of ['manage.mjs', 'clients.mjs', 'hosts.py', 'Management.md']) {
+  await cp(path.join(root, 'scripts', entry), path.join(stage, 'scripts', entry));
+}
+const readme = path.join(stage, 'README.md');
+await writeFile(readme, (await readFile(readme, 'utf8')).replaceAll('](bridge/scripts/Management.md)', '](scripts/Management.md)'));
 // A release may include pairs of public pages from a clean Wiki export.
 // Building from the code checkout alone never needs network access to the Wiki.
 if (wiki) {

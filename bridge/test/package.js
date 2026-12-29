@@ -42,6 +42,9 @@ const clients = join(installed, 'agent-clients');
 const sourcePackage = JSON.parse(await readFile(join(cwd, 'package.json'), 'utf8'));
 const installedPackage = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8'));
 assert.equal(installedPackage.version, sourcePackage.version);
+for (const path of ['scripts/manage.mjs', 'scripts/clients.mjs', 'scripts/hosts.py', 'scripts/Management.md']) {
+  assert.deepEqual(await readFile(join(installed, path)), await readFile(join(cwd, path)));
+}
 assert.deepEqual(installedPackage.dependencies, sourcePackage.dependencies);
 for (const entry of ['direct.mjs', 'view.mjs', 'codex/SKILL.md', 'codex/scripts/terminal.py', 'codex/agents/openai.yaml',
   'codex/plugin/plugin.json', 'codex/plugin/skills/vtb/SKILL.md', 'codex/plugin/skills/vtb/agents/openai.yaml',

@@ -7,6 +7,10 @@ import { compactResult } from './compact.js';
 import { createCrlfEncoder } from './crlf-export.js';
 import { autoTakeover } from './viewer-input.js';
 
+// Only this capability is immutable for the lifetime of an authenticated
+// connection. Never reuse a screen or an authorization decision.
+const deltaSupport = new WeakMap();
+
 function clientAlive(client) {
   const socket = client?.peer.socket;
   return Boolean(socket && !client.timedOut && !client.peer.closed && !socket.destroyed && socket.writable &&
@@ -93,6 +97,7 @@ export async function invokeOnClient(client, method, params = {}, { exact = fals
     checkCancellation(signal);
     if (method === 'info') {
       const info = await readBridgeInfo(client, timeoutMs);
+      deltaSupport.set(client, info.capabilities.observe.includes('delta'));
       return compact ? compactResult(method, info) : info;
     }
     if (method === 'open' && !params.readOnly && !autoTakeover()) params = { ...params, autoTakeover: false };
@@ -109,10 +114,14 @@ export async function invokeOnClient(client, method, params = {}, { exact = fals
     if (method === 'create' && (params.attach !== undefined || params.attachOptions !== undefined)) need('create.autoAttach');
     if (method === 'create' && params.creationContext !== undefined) need('create.creationContext');
     if (method === 'list' && params.creationContext) need('list.creationContext');
+    if (params.activity) need('session.activity');
+    if (method === 'stop' && params.idleViews) need('stop.idleViews');
+    if (method === 'output' && params.tail !== undefined) need('output.tail');
     if (method === 'create' && params.holdOnExit !== undefined) need('create.holdOnExit');
     if (method === 'grant' && params.requireConversation) need('grant.requireConversation');
     if (method === 'close-view' && client.hello.access.role === 'agent') need('close-view.human');
     if (method === 'acquire' || method === 'input') need('input.handoff');
+    if ((method === 'acquire' && params.includeHandoff) || (method === 'release' && params.handoff)) need('release.handoff');
     if (method === 'acquire' && (params.includeSnapshot !== undefined || params.history !== undefined)) {
       need('acquire.includeSnapshot');
     }
@@ -129,8 +138,11 @@ export async function invokeOnClient(client, method, params = {}, { exact = fals
     if (compact && ((method === 'input' && params.observe && params.expectRevision !== undefined) ||
         (method === 'wait' && params.afterRevision !== undefined) ||
         (params.since !== undefined && !params.history))) {
-      const info = await client.request('info');
-      if (info.capabilities.observe.includes('delta')) params = { ...params, preferDelta: true };
+      if (!deltaSupport.has(client)) {
+        const info = await client.request('info');
+        deltaSupport.set(client, info.capabilities.observe.includes('delta'));
+      }
+      if (deltaSupport.get(client)) params = { ...params, preferDelta: true };
     }
     checkCancellation(signal);
     if ((method === 'list' || method === 'logs') && client.hello.capabilities.includes(method + '.details')) {

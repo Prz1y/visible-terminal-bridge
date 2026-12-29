@@ -1,6 +1,6 @@
 {
   "name": "visible-terminal-bridge",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "license": "Apache-2.0",
   "private": true,
   "description": "Local shared PTY sessions for humans and agent clients",
@@ -26,17 +26,20 @@
     "test:audit": "node test/audit.js && node test/audit-wire.js",
     "test:viewer": "node test/viewer.js && node test/tui.js && node test/windows-terminal.js",
     "test:relay": "node test/relay.js",
-    "test:direct": "node test/direct-access.js && node test/direct.js && node test/direct-tty.js && node test/direct-panel.js && node test/direct-agy-keys.js && node test/direct-view.js && node test/direct-dsh-view.js",
+    "bench:adapters": "node scripts/benchmark-adapters.js",
+    "test:clients": "node test/clients.js",
+    "test:manage": "node test/manage.js",
+    "test:direct": "node test/direct-access.js && node test/direct.js && node test/direct-tty.js && node test/direct-panel.js && node test/direct-agy-keys.js && node test/direct-view.js && node test/direct-dsh-view.js && node test/direct-hosts.js && node test/handoff.js && node test/fast-start.js",
     "test:adapters": "node test/adapters.js && node test/pool.js && node test/capture.js && node test/capture-windows.js && node test/guided-input.js && npm run test:direct",
-    "test:compact": "node test/output.js && node test/compact.js",
+    "test:compact": "node test/output.js && node test/compact.js && node test/activity.js",
     "test:reference": "node test/reference.js",
     "test:package": "node test/package.js",
-    "test:all": "npm run test:protocol && npm run test:access && npm run test:bindings && npm run test:pty && npm run test:broker && npm run test:lease && npm run test:secrets && npm run test:screen && npm run test:audit && npm run test:viewer && npm run test:adapters && npm run test:compact && npm run test:relay && npm run test:reference && npm test && npm run test:package",
+    "test:all": "npm run test:protocol && npm run test:access && npm run test:bindings && npm run test:pty && npm run test:broker && npm run test:lease && npm run test:secrets && npm run test:screen && npm run test:audit && npm run test:viewer && npm run test:adapters && npm run test:compact && npm run test:relay && npm run test:reference && npm test && npm run test:package && npm run test:manage && npm run test:clients",
     "package": "node scripts/package.js",
     "test:windows": "node test/smoke.js --windows"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.12"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",

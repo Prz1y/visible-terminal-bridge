@@ -111,12 +111,12 @@ export async function runMcp(args = []) {
     inputSchema: contract.list.params.omit({ details: true }).shape, annotations: readOnly,
   }, (params, extra) => call('list', params, extra));
   register('terminal_snapshot', {
-    description: 'Read text first. Use since with the last snapshot revision for changed rows. Request structured only for layout.',
+    description: 'Read text first. Set activity=true for observed progress. Use since with the last snapshot revision for changed rows. Request structured only for layout.',
     inputSchema: named('snapshot'),
     annotations: readOnly,
   }, (params, extra) => call('snapshot', params, extra));
   register('terminal_output', {
-    description: 'Page untrusted PTY output by byte offset on an exact UUID. Requires captureOutput. Use next as after, check gap. Limit 0 for metadata.',
+    description: 'Use tail for the latest complete UTF-8 code points, or page untrusted PTY output by byte offset on an exact UUID. Requires captureOutput. Use next as after, check gap. Limit 0 for metadata.',
     inputSchema: contract.output.params.shape, annotations: readOnly,
   }, (params, extra) => call('output', params, extra, { exact: true }));
   register('terminal_wait', {
@@ -172,9 +172,10 @@ export async function runMcp(args = []) {
       inputSchema: contract['close-view'].params.shape,
     }, (params, extra) => call('close-view', params, extra));
     register('terminal_acquire', {
-      description: 'Acquire once when available. Use includeSnapshot=true and inspect the screen before writing. Use one conversationId UUID per chat on reads, writes, status, renewal, release and close.',
+      description: 'Acquire once when available. Use includeSnapshot=true and optionally includeHandoff=true. Check the screen and any stale handoff before writing. Use one conversationId UUID per chat on reads, writes, status, renewal, release and close.',
       inputSchema: { session, ...acquireFields },
-    }, (params, extra) => call('acquire', { ...params, agent }, extra));
+    }, (params, extra) => call('acquire', { ...params, agent,
+      ...((params.activity || params.includeHandoff) && { includeSnapshot: true }) }, extra));
     register('terminal_renew', {
       description: 'Renew the current unexpired lease for its generation. On rejection stop writing and read control state.',
       inputSchema: named('renew'),
@@ -191,7 +192,7 @@ export async function runMcp(args = []) {
       },
     }, (params, extra) => call('input', params, extra, { timeoutMs: params.observe ? (params.observe.timeoutMs ?? 10000) + 3000 : undefined }));
     register('terminal_release', {
-      description: 'Release the agent input lease without closing or interrupting the terminal session.',
+      description: 'Release the input lease without interrupting the terminal. Optional handoff is a nonsecret progress note for the next writer.',
       inputSchema: named('release'),
     }, (params, extra) => call('release', params, extra));
     register('terminal_close', {

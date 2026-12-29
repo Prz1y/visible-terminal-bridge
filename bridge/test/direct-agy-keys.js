@@ -10,7 +10,7 @@ import { cwd, exec } from './wire.js';
 const viewer = join(cwd, '..', 'agent-clients', 'view.mjs');
 for (const [name, prefix, ...options] of [
   ['codex', 'ctrl-shift-f12'], ['dsh', 'ctrl-shift-f12'],
-  ['antigravity', 'ctrl-shift-f12', '--read-only'], ['antigravity', 'f12'],
+  ['codex', 'ctrl-shift-f12', '--read-only'], ['antigravity', 'f12'],
 ]) {
   await assert.rejects(exec(process.execPath, [viewer, '--client', name, '--agy-prefix', prefix, ...options],
     { cwd, windowsHide: true }), error => error.code === 1 && error.stderr.includes('INVALID_AGY_PREFIX'));

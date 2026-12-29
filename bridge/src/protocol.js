@@ -61,6 +61,25 @@ const historyLines = count.max(1000);
 // identity or current work of a shell, an SSH connection, or a remote host.
 const creationLabel = label.max(128).regex(/^(?=.*\S)[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$/u);
 const creationContext = object({ target: creationLabel.optional(), remoteTask: creationLabel.optional() });
+// Voluntary, single-use context. No command, input or transcript is inferred.
+const note = label.max(512).regex(/^(?=.*\S)[^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]+$/u);
+const handoff = object({
+  phase: z.enum(['running', 'waiting', 'blocked', 'completed', 'failed']).optional(),
+  summary: note, next: note.optional(), caution: note.max(256).optional(), artifact: note.optional(),
+});
+const handoffReceipt = handoff.extend({
+  lastInput: z.enum(['sent', 'submitted', 'unknown', 'rejected']).optional(),
+  from: displayName, principalId: uuid, generation: count, revision: count, at: timestamp, stale: flag,
+});
+const activity = object({
+  revision: count, lastOutputAt: timestamp.optional(), pendingBytes: count.optional(), paused: z.literal(true).optional(),
+  progress: z.union([
+    object({ source: z.literal('counter'), current: count, total: count.positive() }),
+    object({ source: z.literal('fio'), percent: z.number().min(0).max(100) }),
+  ]).optional(),
+  retained: object({ first: count, end: count, gap: flag }).optional(),
+});
+const withActivity = z.literal(true).optional();
 // Per call because a single MCP adapter may serve several conversations.
 const conversationId = uuid.optional();
 const viewTarget = object({ viewId: uuid });
@@ -130,7 +149,7 @@ const display = {
     mouseTracking: z.enum(['none', 'x10', 'vt200', 'drag', 'any']), sgrMouse: flag,
   }),
 };
-const screen = sessionInfo.extend(display);
+const screen = sessionInfo.extend({ ...display, activity: activity.optional() });
 const full = screen.extend({ lines: strings });
 const delta = { incremental: z.literal(true), baseRevision: count };
 const liveDelta = { ...delta, scrollUp: z.int().positive().optional() };
@@ -170,7 +189,10 @@ export const auditEntry = z.discriminatedUnion('event', [
   ]) }),
 ]);
 const ttlMs = z.int().min(1000).max(3600000).optional();
-export const acquireFields = { conversationId, ttlMs, includeSnapshot: flag.optional(), history: historyLines.optional() };
+const includeHandoff = z.literal(true).optional();
+export const acquireFields = {
+  conversationId, ttlMs, includeSnapshot: flag.optional(), history: historyLines.optional(), includeHandoff, activity: withActivity,
+};
 const receipt = object({ submitted: z.literal(true), session: uuid, revision: count, operationId: uuid.optional() });
 const operation = target.extend({ operationId: uuid });
 // Only requested observations with a known base can return a text patch.
@@ -220,10 +242,10 @@ export const contract = {
   revoke: method(principal, principal.extend({ revoked: z.literal(true) })),
   ping: method(empty, object({ running: z.literal(true), pid: count, sessions: count, ...instance, health })),
   info: method(empty, info),
-  list: method(object({ status: status.optional(), details: z.literal(true).optional(), creationContext: z.literal(true).optional() }),
+  list: method(object({ status: status.optional(), details: z.literal(true).optional(), creationContext: z.literal(true).optional(), activity: withActivity }),
     z.array(sessionInfo.extend({ viewerCount: count, views: z.array(view),
       createdBy: object({ principalId: uuid, displayName, role }).nullable(),
-      captureOutput: flag.optional(), recoveryMs: count.optional(), creationContext: creationContext.optional() }))),
+      captureOutput: flag.optional(), recoveryMs: count.optional(), creationContext: creationContext.optional(), activity: activity.optional() }))),
   secret: method(object({ value: label.max(8192), principalId: uuid.optional(),
     purpose: z.literal('create-env').optional(), name: label.optional(), operationId: uuid.optional(),
     ttlMs: z.int().min(1000).max(300000).optional() }), object({ ref: uuid, expiresAt: timestamp })),
@@ -238,10 +260,10 @@ export const contract = {
     sessionInfo, sessionInfo.extend({ view: openViewResult.extend({ state: z.literal('attached') }) }),
     sessionInfo.extend({ attachError }),
   ])),
-  output: method(target.extend({ after: count.optional(), limit: z.union([z.literal(0), count.min(4).max(262144)]).optional() }),
+  output: method(target.extend({ after: count.optional(), tail: count.min(4).max(262144).optional(), limit: z.union([z.literal(0), count.min(4).max(262144)]).optional() }),
     target.extend({ capacityBytes: count, first: count, start: count, next: count, end: count,
       gap: flag, more: flag, text: string, status: sessionInfo.shape.status, exit: sessionInfo.shape.exit })),
-  snapshot: method(target.extend({ conversationId, since: count.optional(), history: historyLines.optional(),
+  snapshot: method(target.extend({ conversationId, since: count.optional(), activity: withActivity, history: historyLines.optional(),
     structured: flag.optional(), preferDelta }), snapshot),
   subscribe: method(target.extend({ since: count.optional(), preferDelta }), object({ subscriptionId: uuid, snapshot: richSnapshot })),
   unsubscribe: method(object({ subscriptionId: uuid }), object({ unsubscribed: z.literal(true) })),
@@ -252,10 +274,12 @@ export const contract = {
     object({ matched: flag, reason: z.enum(['matched', 'timeout', 'exited', 'lost']), snapshot: observationScreen })),
   acquire: method(z.union([
     target.extend({ conversationId, agent: label, ttlMs, includeSnapshot: z.literal(false).optional() }),
-    target.extend({ conversationId, agent: label, ttlMs, includeSnapshot: z.literal(true), history: historyLines.optional() }),
-  ]), object({ session: uuid, lease: uuid, control, snapshot: fullSnapshot.omit({ grid: true }).optional() })),
+    target.extend({ conversationId, agent: label, ttlMs, includeSnapshot: z.literal(true),
+      history: historyLines.optional(), includeHandoff, activity: withActivity }),
+  ]), object({ session: uuid, lease: uuid, control, snapshot: fullSnapshot.omit({ grid: true }).optional(),
+    handoff: handoffReceipt.optional() })),
   renew: method(target.extend({ conversationId, lease: uuid, generation: count, ttlMs }), control),
-  release: method(target.extend({ conversationId, lease: uuid }), control),
+  release: method(target.extend({ conversationId, lease: uuid, handoff: handoff.optional() }), control),
   input: method(action, z.union([receipt, observed])),
   'operation-status': method(operation.extend({ conversationId }), operation.extend({
     state: z.enum(['queued', 'sent', 'submitted', 'cancelled', 'rejected', 'unknown']),
@@ -277,14 +301,14 @@ export const contract = {
   close: method(target.extend({ conversationId, agent: label.optional(), lease: uuid.optional(), confirm: flag.optional() }),
     sessionInfo.extend({ pending: flag })),
   forget: method(target, object({ session: uuid, forgotten: z.literal(true) })),
-  stop: method(empty, object({ stopping: z.literal(true) })),
+  stop: method(object({ idleViews: z.literal(true).optional() }), object({ stopping: z.literal(true) })),
 };
 export const methodNames = Object.keys(contract).filter(name => name !== 'hello');
 // Dotted names describe behavior or optional fields, never new RPC methods.
 export const capabilities = [...methodNames, 'list.details', 'logs.details', 'grant.managed',
-  'acquire.conversationId', 'acquire.includeSnapshot', 'input.handoff', 'input.settleQuietMs',
+  'acquire.conversationId', 'acquire.includeSnapshot', 'release.handoff', 'input.handoff', 'input.settleQuietMs',
   'create.once', 'wait.fresh', 'close-view.human', 'grant.requireConversation', 'create.conversationId',
-  'create.autoAttach', 'create.holdOnExit', 'create.creationContext', 'list.creationContext'];
+  'create.autoAttach', 'create.holdOnExit', 'create.creationContext', 'list.creationContext', 'session.activity', 'output.tail', 'stop.idleViews'];
 
 export function validateRequest(message, brokerInstanceId) {
   requireValue(envelope.safeParse(message).success, 'INVALID_REQUEST', 'Invalid request envelope.');
@@ -298,6 +322,10 @@ export function validateRequest(message, brokerInstanceId) {
       'INVALID_PARAMS', 'Too many required capabilities.');
   }
   requireValue(contract[method].params.safeParse(params).success, 'INVALID_PARAMS', 'Invalid method parameters.');
+  if (method === 'output' && params.tail !== undefined) {
+    requireValue(params.after === undefined && params.limit === undefined,
+      'INVALID_PARAMS', 'Use tail without after or limit.');
+  }
   requireValue(message.brokerInstanceId === undefined || message.brokerInstanceId === brokerInstanceId,
     'STALE_INSTANCE', 'The broker instance changed. Its old sessions cannot be resumed. Check remote work independently.');
   // Equivalent UUID spellings must share the lease, receipt and audit scope.

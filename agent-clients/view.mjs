@@ -38,7 +38,7 @@ async function main() {
   } });
   const { client, binding } = values;
   const chord = values['agy-prefix'];
-  check(chord === undefined || client === 'antigravity' && chord === 'ctrl-shift-f12' && !values['read-only'],
+  check(chord === undefined || client === 'antigravity' && chord === 'ctrl-shift-f12',
     'INVALID_AGY_PREFIX');
   const session = values.session?.toLowerCase();
   const brokerInstanceId = values['broker-instance']?.toLowerCase();
@@ -99,7 +99,7 @@ async function main() {
         }
         return result;
       },
-    }, session, undefined, { input });
+    }, session, undefined, { input, alternatePrefix: Boolean(chord) });
   } finally {
     process.off('SIGHUP', disconnect);
     connection.close();

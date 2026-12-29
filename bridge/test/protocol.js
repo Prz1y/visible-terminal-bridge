@@ -14,6 +14,13 @@ function conforms(key, message) {
 }
 
 await isolated(async ({ cli, info, registration, peer, hello }) => {
+  // Compile the first Ajv validator before opening the socket. The broker
+  // gives unauthenticated peers three seconds, even on a busy CI runner.
+  const params = { ...hello, minProtocol: 1, maxProtocol: 3, requireCapabilities:
+    ['snapshot', 'list', 'list.details', 'logs.details', 'input.handoff', 'acquire.includeSnapshot',
+      'input.settleQuietMs', 'create.once', 'wait.fresh', 'create.autoAttach', 'create.holdOnExit'] };
+  const guard = { brokerInstanceId: registration.brokerInstanceId };
+  conforms('request.hello', { id: 8, method: 'hello', params, ...guard });
   const c = await peer();
   await c.denied('AUTHENTICATION_FAILED', 'list');
   await c.denied('UNSUPPORTED_VERSION', 'hello', { token: hello.token, role: 'agent' });
@@ -24,12 +31,7 @@ await isolated(async ({ cli, info, registration, peer, hello }) => {
   await c.denied('CAPABILITY_UNAVAILABLE', 'hello', { ...hello, requireCapabilities: ['missing'] });
   await c.denied('INVALID_PARAMS', 'hello', { ...hello, requireCapabilities: Array(65).fill('list') });
   await c.denied('AUTHENTICATION_FAILED', 'ping');
-  const params = { ...hello, minProtocol: 1, maxProtocol: 3, requireCapabilities:
-    ['snapshot', 'list', 'list.details', 'logs.details', 'input.handoff', 'acquire.includeSnapshot',
-      'input.settleQuietMs', 'create.once', 'wait.fresh', 'create.autoAttach', 'create.holdOnExit'] };
-  const guard = { brokerInstanceId: registration.brokerInstanceId };
   await c.denied('STALE_INSTANCE', 'hello', params, { brokerInstanceId: randomUUID() });
-  conforms('request.hello', { id: 8, method: 'hello', params, ...guard });
   const reply = await c.request('hello', params, guard);
   conforms('success.hello', reply);
   assert.equal(reply.result.protocol, 3);

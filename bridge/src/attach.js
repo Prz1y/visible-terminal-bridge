@@ -5,7 +5,6 @@ import { BridgeError, requireValue } from './errors.js';
 import { styledLine } from './screen.js';
 import { autoTakeover, viewerInput } from './viewer-input.js';
 
-const TAKEOVER_HINT = 'Ctrl+] t first. Nothing sent.';
 const PREFIX = '\x1d'; // Ctrl+]
 const MOUSE_OFF = '\x1b[?9l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l';
 // Suppress wheel-to-arrow conversion before the host can turn it into a
@@ -57,7 +56,8 @@ export function fit(text, columns) {
 }
 
 class TerminalView {
-  constructor(output, session, viewId, access, invalidateInput, automatic, readOnly) {
+  constructor(output, session, viewId, access, invalidateInput, automatic, readOnly, shortcut) {
+    this.shortcut = shortcut;
     this.output = output;
     this.identity = `S:${session.slice(0, 8)} V:${viewId.slice(0, 8)}`;
     this.viewId = viewId;
@@ -132,6 +132,7 @@ class TerminalView {
     const hidden = this.masked;
     const restricted = this.control.private || this.frame?.private;
     const width = this.output.columns;
+    const shortcut = this.shortcut;
     const bar = '\x1b[0;38;2;201;213;225;48;2;26;35;49m';
     const key = '\x1b[1;97m';
     const color = this.ended ? '232;154;144' : restricted ? '222;177;255' :
@@ -143,13 +144,16 @@ class TerminalView {
     const state = owner === 'agent' ? 'AGENT' : owner === 'available' ? 'AVAILABLE' :
       mine ? 'YOU' : disconnected ? 'HUMAN OFFLINE' : 'HUMAN';
     let label = mode + (restricted ? 'PRIVATE ' : '') + state;
+    if (shortcut !== 'Ctrl+]' && !hidden && width < label.length + shortcut.length + 6 && !restricted) {
+      label = mode + (owner === 'agent' ? 'AI' : owner === 'available' ? 'Free' : state);
+    }
     if (hidden) label = mode + 'PRIVATE';
     if (this.ended) label = (restricted ? 'PRIVATE ' : '') + this.ended;
     if (!hidden && !this.ended && owner === 'agent') {
       const name = safeText(agent).trim();
       const room = width - label.length - 3;
-      const keyWidth = '  Ctrl+] t'.length;
-      const limit = Math.min(32, room >= 12 + keyWidth ? room - keyWidth : room);
+      const keyWidth = 4 + shortcut.length;
+      const limit = Math.min(32, shortcut !== 'Ctrl+]' || room >= 12 + keyWidth ? room - keyWidth : room);
       if (name && limit >= 3) {
         const clipped = fit(name, limit).text;
         label += ' ' + (clipped === name ? name : fit(name, limit - 1).text + '~');
@@ -169,11 +173,12 @@ class TerminalView {
     const message = text => { line += fit('  ' + text, remaining).text; };
 
     if (this.message) message(this.message);
+    else if (this.panelReadOnly) message(this.copy ? 'History | PageUp / PageDown | Esc Live' : 'PageUp History | Detach in panel');
     else if (!this.attached) message('Opening...');
     else if (this.copy && !this.prefix) {
       hint('Esc', this.ended ? 'Final' : 'Live');
       const { wheel, offset } = this.copy;
-      message(wheel ? 'History | ' + offset + ' lines back | Ctrl+] c Copy' :
+      message(wheel ? 'History | ' + offset + ' lines back | ' + shortcut + ' c Copy' :
         'Copy | ' + offset + ' lines back | PgUp/PgDn');
     } else if (this.ended) {
       const history = !restricted && this.frame?.buffer === 'normal' && this.access.permissions.includes('history');
@@ -185,7 +190,7 @@ class TerminalView {
         for (const item of menu) if (!hint(...item)) break;
       } else {
         if (!restricted && !hidden) {
-          hint('Ctrl+] c', 'Copy');
+          hint(shortcut + ' c', 'Copy');
           if (history) hint('PgUp/PgDn', 'Scroll');
         }
         if (!hint('Enter/q', 'Close')) hint('q', 'Close');
@@ -202,13 +207,13 @@ class TerminalView {
           if (!restricted && (!this.copy || this.copy.wheel)) menu.push(['c', 'Copy']);
           if (history && (this.interactive || this.copy)) menu.push(['u', 'History']);
           if (!restricted && !this.needsTakeover && this.interactive && this.access.permissions.includes('private-input')) menu.push(['p', 'Private']);
-          if (this.interactive && !this.needsTakeover && !this.copy) menu.push(['Ctrl+]', 'Literal']);
+          if (this.interactive && !this.needsTakeover && !this.copy) menu.push([shortcut, 'Literal']);
         }
         for (const item of menu) if (!hint(...item)) break;
-      } else if (!restricted && ('  Ctrl+] c Copy  ' + primary.join(' ')).length <= remaining) {
-        hint('Ctrl+] c', 'Copy');
+      } else if (!restricted && ('  ' + shortcut + ' c Copy  ' + primary.join(' ')).length <= remaining) {
+        hint(shortcut + ' c', 'Copy');
         hint(...primary);
-      } else hint('Ctrl+] ' + primary[0], primary[1]);
+      } else hint(shortcut + ' ' + primary[0], primary[1]);
     }
     return line + '\x1b[0m';
   }
@@ -274,13 +279,13 @@ class TerminalView {
     }
     if (!this.frame || this.control.private || this.frame.private) return this.show('History unavailable');
     if (wheel && !this.copy && direction === 'j') return;
+    if (direction !== 'c' && (!this.access.permissions.includes('history') || this.frame.buffer !== 'normal')) {
+      return this.show(this.ended ? 'History unavailable | Esc Final' : 'History unavailable | Esc Live');
+    }
     const copy = this.copy ??= { grid: this.frame.grid, offset: 0, wheel };
     if (direction === 'c') {
       copy.wheel = false;
       return this.show('');
-    }
-    if (!this.access.permissions.includes('history') || this.frame.buffer !== 'normal') {
-      return this.show(this.ended ? 'History unavailable | Esc Final' : 'History unavailable | Esc Live');
     }
     // Coalesce rapid turns while the one frozen history snapshot is in flight.
     const step = wheel ? 3 : this.height;
@@ -311,7 +316,11 @@ class TerminalView {
   }
 }
 
-export async function attachTerminal(client, session, viewId, { input = process.stdin, output = process.stdout } = {}) {
+export async function attachTerminal(client, session, viewId, {
+  input = process.stdin, output = process.stdout, alternatePrefix = false, panelReadOnly = false,
+} = {}) {
+  const shortcut = alternatePrefix ? 'Ctrl+Shift+F12' : 'Ctrl+]';
+  const takeoverHint = shortcut + ' t first. Nothing sent.';
   requireValue(input.isTTY && output.isTTY && typeof input.setRawMode === 'function',
     'TERMINAL_REQUIRED', 'Run attach in a real interactive terminal.');
 
@@ -375,10 +384,10 @@ export async function attachTerminal(client, session, viewId, { input = process.
       view.invalidateInput();
     }
     const message = {
-      TAKEOVER_REQUIRED: TAKEOVER_HINT,
+      TAKEOVER_REQUIRED: takeoverHint,
       PRIVATE_SESSION: 'Private session. Observation suspended.',
       PRIVATE_RESIDUE: 'Still private. Clear the program screen before disclosing.',
-      HUMAN_CONTROL: 'Another person has control. Ctrl+] t to take over.',
+      HUMAN_CONTROL: 'Another person has control. ' + shortcut + ' t to take over.',
       LEASE_REVOKED: 'Lease revoked. Check control.',
       STATE_UNKNOWN: 'Outcome unknown. Check before retrying.',
       REQUEST_TIMEOUT: 'Timed out. Check before retrying.',
@@ -409,9 +418,9 @@ export async function attachTerminal(client, session, viewId, { input = process.
     if (!text || finished || view.ended) return;
     if (!view.attached || view.copy) return;
     if (!view.interactive) return view.show('Read only. Nothing sent.');
-    if (view.needsTakeover) return view.show(TAKEOVER_HINT);
+    if (view.needsTakeover) return view.show(takeoverHint);
     if (switchingPrivate) return view.show('Wait for private mode confirmation. Nothing sent.');
-    if (privateRequested) return view.show('Private input unconfirmed. Ctrl+] p retry, P cancel.');
+    if (privateRequested) return view.show('Private input unconfirmed. ' + shortcut + ' p retry, P cancel.');
     request('human-input', { text, ...(view.control.private ? { private: true } : {}) });
   }
 
@@ -445,7 +454,7 @@ export async function attachTerminal(client, session, viewId, { input = process.
       if (!view.attached) return;
       if ('cujl'.includes(character)) view.scroll(client, session, character).catch(reportError);
       else if (view.ended) continue;
-      else if (view.needsTakeover && character !== 't') return view.show(TAKEOVER_HINT);
+      else if (view.needsTakeover && character !== 't') return view.show(takeoverHint);
       else if (character === 'g' && view.control.private) view.show('End private mode before handoff.');
       else if (character === 'g') request('human-grant');
       else if (character === 't') request('human-takeover');
@@ -516,7 +525,8 @@ export async function attachTerminal(client, session, viewId, { input = process.
     const { frame, viewId: registered, autoTakeover: automatic = true, readOnly = false } = attachment;
     requireValue(!guard || !automatic || readOnly, 'TAKEOVER_UNCONFIRMED', 'The broker did not confirm explicit takeover.');
     viewId = registered;
-    view = new TerminalView(output, session, viewId, access, parser.invalidate, automatic, readOnly);
+    view = new TerminalView(output, session, viewId, access, parser.invalidate, automatic, readOnly, shortcut);
+    view.panelReadOnly = panelReadOnly && !view.interactive;
     input.setRawMode(true);
     view.vtInput = enableVtInput(input);
     input.setEncoding('utf8');
@@ -550,7 +560,7 @@ export async function attachTerminal(client, session, viewId, { input = process.
     else if (!finished) {
       view.invalidateInput();
       view.attached = true;
-      if (!view.vtInput && access.permissions.includes('history')) view.message = 'Wheel unavailable. Ctrl+] c then PgUp/PgDn';
+      if (!view.vtInput && access.permissions.includes('history')) view.message = 'Wheel unavailable. ' + shortcut + ' c then PgUp/PgDn';
       view.draw();
       // The terminal may resize while the broker is preparing the first
       // frame or acknowledging rendering. Apply the current size on ready.

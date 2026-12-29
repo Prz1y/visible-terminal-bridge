@@ -131,6 +131,11 @@ export class SessionInput {
           }
           // A new holder cannot acknowledge a handoff while the preceding
           // writer's bytes are still in transit to the backend.
+          if (!viewId) {
+            // Only the state at release is shared. Never expose operation IDs,
+            // conversation IDs, submitted text or a principal's private receipt.
+            session.lease.lastSubmission = status;
+          }
           this.writing = true;
           try {
             const ack = session.pty.write(data);

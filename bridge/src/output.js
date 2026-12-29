@@ -32,7 +32,15 @@ export class OutputBuffer {
     while (this.first < this.end && this.continuation(this.first)) this.first++;
   }
 
-  read({ after = 0, limit = 4096 }) {
+  read({ after = 0, limit = 4096, tail }) {
+    if (tail !== undefined) {
+      const requested = Math.max(0, this.end - tail);
+      after = Math.max(this.first, requested);
+      // Rounding to the next complete glyph is not a capture gap.
+      while (after < this.end && this.continuation(after)) after++;
+      const page = this.read({ after, limit: tail });
+      return { ...page, gap: requested < this.first };
+    }
     requireValue(after <= this.end, 'INVALID_CURSOR', 'Output cursor is ahead of this session.');
     const start = Math.max(after, this.first);
     requireValue(start === this.end || !this.continuation(start),

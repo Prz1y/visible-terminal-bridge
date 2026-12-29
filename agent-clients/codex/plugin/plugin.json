@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "visible-terminal-bridge",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Share a live terminal with a person or another agent through the local VTB adapter.",
   "repository": "https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients",
   "license": "Apache-2.0",

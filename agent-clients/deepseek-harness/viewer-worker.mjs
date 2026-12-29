@@ -62,7 +62,8 @@ async function serve(target) {
     const { owner, agent, generation } = control;
     const mine = owner === 'human' && control.viewId === viewId && !control.disconnected;
     parentPort.postMessage({ type: 'frame', rows: lines, cols: terminal.cols, cursor, grid, modes,
-      private: control.private, control: { owner, agent, generation, mine, private: control.private } });
+      private: control.private, control: { owner, agent, generation, mine, private: control.private,
+        disconnected: control.disconnected } });
     sent = true;
   }
   const output = Object.assign(new EventEmitter(), {
@@ -83,16 +84,26 @@ async function serve(target) {
     if (data?.type === 'close') return close();
     if (data?.type === 'ready' && sent) return acknowledge(true);
     if (data?.type === 'resize') {
+      if (readOnly) return;
       const { cols, rows } = size(data);
       terminal.resize(cols, rows);
       Object.assign(output, { columns: cols, rows });
       output.emit('resize');
+    }
+    // Read-only navigation has no free-form text channel. These keys are
+    // handled locally by the observer viewer and never reach the shared PTY.
+    if (data?.type === 'history' && readOnly && attached && !control?.private) {
+      if (data.direction === 'previous') input.write('\x1du');
+      if (data.direction === 'next') input.write('\x1dj');
+      if (data.direction === 'live') input.write('\x1dl');
+      return;
     }
     if (data?.type === 'input') {
       const { sequence, generation } = data;
       const reject = code => {
         if (sequence !== undefined) parentPort.postMessage({ type: 'input-rejected', sequence, code });
       };
+      if (readOnly) return reject('READ_ONLY');
       if (!attached) return reject('VIEW_NOT_READY');
       if (typeof data.text !== 'string' || !data.text || Buffer.byteLength(data.text) > 65536) return reject('INVALID_INPUT');
       // A second key can be in flight while the first one takes control. Never
@@ -150,7 +161,7 @@ async function serve(target) {
         }
         return result;
       },
-    }, session, undefined, { input, output });
+    }, session, undefined, { input, output, panelReadOnly: readOnly });
   } catch (error) {
     if (!signal.aborted) throw error;
   } finally {

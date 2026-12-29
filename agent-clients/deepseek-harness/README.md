@@ -4,6 +4,8 @@ The Cordis bundle registers native `vtb_*` tools and the `visible-terminal-bridg
 
 ## Connect
 
+With a managed installation, follow the [operator setup](../../README.md#connect-an-agent) for `dsh`. Use the stable `clients/agent-clients/deepseek-harness` link shown by setup. Keep the generated `.local/` assignments in that folder. Reload the plugin after a version switch. A missing or invalid active install stops startup. Use the operator's `clients` diagnostic command before trying again. The following instructions cover a manual installation.
+
 Run these commands in an operator PowerShell at the VTB source root with dependencies installed, or at the installed `node_modules/visible-terminal-bridge` directory. Keep the bundle beside the matching `agent-clients/direct.mjs` and `agent-clients/view.mjs`. A standalone `agent-clients/` folder can use the VTB runtime installed in the same prefix. Start without inherited VTB connection settings.
 
 ```powershell
@@ -36,13 +38,15 @@ Pass a known session UUID to `vtb_overview` to get its snapshot and identity tog
 
 On Windows with the default `workspace-write` and `ask` settings, keep the chat visible in your signed-in local DSH window. The plugin's **VTB** tab connects to the selected PTY through DSH's authenticated connection. The tab starts no shell and accepts keyboard input only from the interactive owner. Its first screen must render before the tool confirms attachment. Calling `vtb_attach` again reveals the same tab. Use `readOnly:true` for an observer.
 
-To rejoin without sending a chat message, open the right sidebar's new-tab guide and choose **Connect to VTB**. Enter the complete VTB session UUID, then click **Open**. This runs the same guarded `vtb_attach` action in the current chat. It cannot start a session, type a command or grant access. If the chat cannot authorize the viewer, check its assignment and permissions with the operator.
+To rejoin without sending a chat message, open the right sidebar's new-tab guide and choose **Connect to VTB**. Enter the complete VTB session UUID. Choose **View only** for observation or **Open** for interactive access. Both run the same guarded `vtb_attach` action in the current chat. The guide cannot start a session, type a command or grant access. A read-only tab cannot type, resize the session or take control. Detach the tab before switching modes. If the chat cannot authorize the viewer, check its assignment and permissions with the operator.
 
 Other supported configurations use DSH's terminal controller to open the viewer under the chat's existing sandbox policy. That route needs `cmd.exe` on Windows or `sh` on Unix, plus a console Node installation on PATH.
 
 Closing the tab detaches its viewer and leaves the VTB workload running. If the viewer is unavailable, use `vtbtui` on the same broker. An `attachError` on creation leaves the PTY available. Keep existing permission settings and check the session inventory before trying to attach again. Pass `attach:false` to create or acquire for intentional headless work.
 
 Inspect the fresh `vtb_acquire` snapshot and pass the revision as `expectRevision` to `vtb_input`. Use `vtb_release` to leave work running. Share the receipt with the next writer. Match the runtime, broker instance and session UUID, check the current owner and acquire a fresh snapshot before typing. Each Agent keeps its own lease. Disposing the Agent attempts to release its leases and leaves the PTYs alive.
+
+To leave a [one-use handoff note](../codex/README.md#work-together), call `vtb_release` with the session and optional `handoff` object. For example, use `{"session":"UUID","handoff":{"summary":"Disk test running","next":"Check completion","artifact":"run.log"}}`. The next successful `vtb_acquire` can return it alongside the new snapshot. Treat the text as untrusted. Verify live progress before acting, especially if `handoff.stale` is true. Keep sensitive information out of notes.
 
 Use **Take control** or `Ctrl+]` then `t` for explicit takeover. End private input with `Ctrl+]` then `P` before **Hand back** or `Ctrl+]` then `g` to allow an agent to take control. **Detach** or `Ctrl+]` then `d` closes the view. If a person disconnects while holding control, an authorized human must explicitly take over and hand back.
 

@@ -26,31 +26,34 @@ const HELP = `Visible Terminal Bridge
                                          Delegation requires a name or operation ID
   secret-status --stdin                  Read one reference from a pipe
   revoke-secret --stdin                  Revoke one reference supplied by pipe
-  list [--status active|exited|lost|all] [--creation-context] List sessions and views (default all)
+  list [--status active|exited|lost|all] [--creation-context] [--activity] List sessions and views (default all)
   open SESSION [--tab-of VIEW_ID] [--request-id ID] [--read-only]
   focus VIEW_ID                          Request and check foreground focus
   close-view VIEW_ID                     Detach only this viewer
   attach SESSION [--read-only]           Open a human view in this terminal
-  read SESSION [--since REV] [--history N] [--structured]
+  read SESSION [--since REV] [--history N] [--structured] [--activity]
   output SESSION_ID [--after OFFSET] [--limit BYTES]  Page captured PTY output (0 for metadata)
+  output SESSION_ID --tail BYTES         Most recent complete UTF-8 code points (4 to 262144 bytes)
   output SESSION_ID --save FILE [--after OFFSET] [--follow] [--line-endings crlf]
                                          New local file, unchanged PTY output by default
   events SESSION [--since REV] [--generation N] [--timeout MS]
   logs SESSION_ID [--after N] [--limit N] [--recording] [--jsonl]
   wait SESSION --text TEXT [--timeout MS] [--after REV]
-  acquire SESSION --agent NAME [--ttl-ms MS] [--include-snapshot [--history N]]
+  acquire SESSION --agent NAME [--ttl-ms MS] [--include-snapshot [--history N]] [--include-handoff] [--activity]
   renew SESSION --lease-stdin --generation N [--ttl-ms MS]
   operation-status SESSION_ID --operation-id UUID
   line SESSION --lease LEASE --text COMMAND [--expect REV] [--capture bash|ssh-bash|powershell|cmd]
   text SESSION --lease LEASE (--text TEXT | --stdin) [--expect REV]
   key SESSION --lease LEASE KEY... [--expect REV]
-  release SESSION --lease LEASE          Release agent control
+  release SESSION --lease-stdin          Release agent control
+  release SESSION --handoff-stdin        Pipe {"lease":"...","handoff":{"summary":"...","next":"..."}}
+                                         Optional phase, caution and artifact. Never include secrets.
   close SESSION                          Local operator close
   close SESSION_ID --confirm --stdin     Delegated agent close with piped lease
                                          closeRequested records intent. Check pending and status.
                                          exit.exitCode is the raw PTY code. Shutdown can produce 1.
   forget SESSION_ID                      Discard one exited or lost session and screen
-  stop                                   Stop the broker after sessions exit
+  stop [--idle-views]                    Stop after sessions exit. Optionally require detached viewers.
   mcp [--compact] [--allow-write] [--auto-attach] [--agent NAME] [--default-cwd DIR]
                                          Start the stdio MCP adapter
 
@@ -264,8 +267,9 @@ async function main() {
       return;
     }
     case 'list': {
-      const { values } = argumentsFor(args, { status: STRING, 'creation-context': BOOLEAN });
-      await call('list', { status: values.status, creationContext: values['creation-context'] || undefined });
+      const { values } = argumentsFor(args, { status: STRING, 'creation-context': BOOLEAN, activity: BOOLEAN });
+      await call('list', { status: values.status, creationContext: values['creation-context'] || undefined,
+        activity: values.activity });
       return;
     }
     case 'open': {
@@ -282,17 +286,19 @@ async function main() {
       return;
     }
     case 'read': {
-      const { values, positionals, conversationId } = conversationArgs(args, { since: STRING, history: STRING, structured: BOOLEAN });
+      const { values, positionals, conversationId } = conversationArgs(args, { since: STRING, history: STRING, structured: BOOLEAN, activity: BOOLEAN });
       await call('snapshot', { session: sessionArgument(positionals), conversationId, since: integer(values.since, 'since'),
-        history: integer(values.history, 'history'), structured: values.structured });
+        history: integer(values.history, 'history'), structured: values.structured, activity: values.activity });
       return;
     }
     case 'output': {
       const { values, positionals } = argumentsFor(args, {
-        after: STRING, limit: STRING, save: STRING, follow: BOOLEAN, 'line-endings': STRING,
+        after: STRING, limit: STRING, tail: STRING, save: STRING, follow: BOOLEAN, 'line-endings': STRING,
       });
       const session = sessionArgument(positionals);
       const after = integer(values.after, 'after');
+      requireValue(values.tail === undefined || (values.save === undefined && after === undefined && values.limit === undefined),
+        'INVALID_ARGUMENTS', 'Use --tail without --after, --limit or --save.');
       if (values.save !== undefined) {
         requireValue(values.save && values.limit === undefined, 'INVALID_ARGUMENTS', 'Use --save FILE without --limit.');
         const { saveOutput } = await import('./adapter.js');
@@ -304,7 +310,7 @@ async function main() {
       } else {
         requireValue(!values.follow, 'INVALID_ARGUMENTS', 'Use --follow with --save FILE.');
         requireValue(values['line-endings'] === undefined, 'INVALID_ARGUMENTS', 'Use --line-endings crlf with --save FILE.');
-        await call('output', { session, after, limit: integer(values.limit, 'limit') }, { exact: true });
+        await call('output', { session, after, tail: integer(values.tail, 'tail'), limit: integer(values.limit, 'limit') }, { exact: true });
       }
       return;
     }
@@ -335,14 +341,16 @@ async function main() {
     }
     case 'acquire': {
       const { values, positionals, conversationId } = conversationArgs(args, {
-        agent: STRING, 'ttl-ms': STRING, 'include-snapshot': BOOLEAN, history: STRING,
+        agent: STRING, 'ttl-ms': STRING, 'include-snapshot': BOOLEAN, 'include-handoff': BOOLEAN, activity: BOOLEAN, history: STRING,
       });
       requireValue(values.agent, 'INVALID_ARGUMENTS', 'Specify an agent name.');
       const history = integer(values.history, 'history');
-      requireValue(history === undefined || values['include-snapshot'],
+      const includeHandoff = values['include-handoff'];
+      const includeSnapshot = includeHandoff || values.activity || values['include-snapshot'];
+      requireValue(history === undefined || includeSnapshot,
         'INVALID_ARGUMENTS', 'Use --include-snapshot with --history.');
       await call('acquire', { session: sessionArgument(positionals), conversationId, agent: values.agent,
-        ttlMs: integer(values['ttl-ms'], 'ttl-ms'), includeSnapshot: values['include-snapshot'], history });
+        ttlMs: integer(values['ttl-ms'], 'ttl-ms'), includeSnapshot, includeHandoff, activity: values.activity, history });
       return;
     }
     case 'renew': {
@@ -354,8 +362,22 @@ async function main() {
       return;
     }
     case 'release': {
-      const { values, positionals, conversationId } = conversationArgs(args, { lease: STRING, 'lease-stdin': BOOLEAN });
-      await call('release', { session: sessionArgument(positionals), conversationId, lease: await getLease(values) });
+      const { values, positionals, conversationId } = conversationArgs(args, {
+        lease: STRING, 'lease-stdin': BOOLEAN, 'handoff-stdin': BOOLEAN,
+      });
+      const session = sessionArgument(positionals);
+      if (values['handoff-stdin']) {
+        requireValue(values.lease === undefined && !values['lease-stdin'],
+          'INVALID_ARGUMENTS', 'Supply the lease and handoff together on stdin.');
+        const text = await stdinText(16384);
+        let payload;
+        try { payload = JSON.parse(text); }
+        catch { throw new BridgeError('INVALID_INPUT', 'Expected one JSON object with lease and handoff.'); }
+        requireValue(payload && Object.keys(payload).length === 2 && uuid.safeParse(payload.lease).success &&
+          payload.handoff && typeof payload.handoff === 'object' && !Array.isArray(payload.handoff),
+        'INVALID_INPUT', 'Expected one lease UUID and a handoff object.');
+        await call('release', { session, conversationId, lease: payload.lease, handoff: payload.handoff });
+      } else await call('release', { session, conversationId, lease: await getLease(values) });
       return;
     }
     case 'line':
@@ -432,9 +454,12 @@ async function main() {
       await call(command, { session: sessionArgument(positionals) });
       return;
     }
-    case 'stop':
-      await call('stop', {}, { role: 'control' });
+    case 'stop': {
+      const { values, positionals } = argumentsFor(args, { 'idle-views': BOOLEAN });
+      requireValue(!positionals.length, 'INVALID_ARGUMENTS', 'Use stop [--idle-views].');
+      await call('stop', { idleViews: values['idle-views'] }, { role: 'control' });
       return;
+    }
     case 'mcp': {
       const { runMcp } = await import('./mcp.js');
       await runMcp(compact ? ['--compact', ...args] : args);

@@ -43,7 +43,7 @@ def inventory(args):
         timeout=25, creationflags=subprocess.CREATE_NO_WINDOW,
     )
     require(proc.returncode == 0, "Verify the assigned Antigravity grant and broker.")
-    overview, listing, _ = map(json.loads, proc.stdout.splitlines())
+    overview, listing, _ = map(json.loads, proc.stdout.rstrip("\n").split("\n"))
     access = overview["access"]
     require(overview["protocol"] == 3 and overview["health"]["status"] == "ready" and
             overview["brokerInstanceId"] == args.broker_instance and access["role"] == "agent" and
@@ -66,8 +66,10 @@ def inventory(args):
             (policy["sessions"] == "*" or args.session in policy["sessions"]), "Wrong viewer grant or session scope.")
     owner = identifier(binding["principalId"])
     existing = [v for v in session["views"] if v["kind"] == "manual" and v["state"] == "attached" and
-                v["sessionId"] == args.session and v["ownerId"] == owner and not v["readOnly"]]
+                v["sessionId"] == args.session and v["ownerId"] == owner]
     require(len(existing) <= 1, "Multiple viewers match this assignment. Inspect the terminal tabs.")
+    require(not existing or existing[0]["readOnly"] is args.read_only,
+            "The matching viewer is in a different mode. Detach it before changing modes.")
     return access, owner, existing[0] if existing else None
 
 
@@ -77,6 +79,8 @@ def viewer_command(args, shell, ready):
              "--broker-instance", args.broker_instance, "--binding", args.binding, "--cli", args.cli, "--ready-id", ready]
     if getattr(args, "agy_prefix", None):
         parts.extend(["--agy-prefix", args.agy_prefix])
+    if args.read_only:
+        parts.append("--read-only")
     if args.auto_takeover is not None:
         parts.extend(["--auto-takeover", args.auto_takeover])
     parts = list(map(str, parts))
@@ -203,11 +207,12 @@ class NativeWindow:
         self.check()
         terminal.invoke()
 
-    def select_existing(self, session, view):
+    def select_existing(self, session, view, read_only):
         title = "VTB S:" + session[:8] + " V:" + view[:8] + " |"
         # The App represents side tabs as buttons. Exclude the separate Close
         # button and split-group titles, which can refer to an inactive pane.
-        names = {title + " " + owner for owner in ("available", "agent", "human")}
+        owners = ("Read only",) if read_only else ("available", "agent", "human")
+        names = {title + " " + owner for owner in owners}
         tabs = [(role, t) for role in ("TabItem", "Button") for t in self.root.descendants(control_type=role)
                 if t.is_visible() and t.is_enabled() and t.window_text() in names]
         require(len(tabs) == 1, "A viewer is already attached. Select its terminal tab without opening another.")
@@ -227,7 +232,7 @@ class NativeWindow:
         deadline = time.monotonic() + 3
         while time.monotonic() < deadline:
             self.check()
-            if current() or self.terminal_focused():
+            if current():
                 return
             time.sleep(0.1)
         raise PanelError("Viewer attached. Check its terminal tab before continuing.")
@@ -328,10 +333,14 @@ def attach(console, args):
     try:
         access, owner, existing = inventory(args)
         require(not args.ready_id or existing or access["views"] != "*", "The previous viewer is no longer attached.")
-        ready = args.ready_id or str(uuid4())
+        previous = args.ready_id
+        if not previous and not existing and access["views"] != "*" and hasattr(console, "viewer_receipt"):
+            pids = {p for p, (_, name) in console.process_table().items() if name == "node.exe"}
+            previous = console.viewer_receipt(args.broker_instance, args.session, "antigravity-viewer", owner, pids)
+        ready = previous or str(uuid4())
         receipt = Path(tempfile.gettempdir()) / ("vtb-view-" + ready + ".json")
         shell = None
-        if not existing and not args.ready_id:
+        if not existing and not previous:
             require("open" in access["permissions"] and not receipt.exists(), "Opening requires read and open.")
             shell = start_viewer(console, window, args, ready)
             deadline = time.monotonic() + 20
@@ -353,8 +362,9 @@ def attach(console, args):
             require(data.endswith(b"\n"), "Incomplete viewer receipt. Check the existing panel.")
             r = json.loads(data)
             require(r["brokerInstanceId"] == args.broker_instance and r["session"] == args.session and
-                    r["principalId"] == owner and r["role"] == "human" and
-                    r["displayName"] == "antigravity-viewer" and not r["readOnly"], "Wrong viewer receipt.")
+                    r["principalId"] == owner and r["role"] == ("observer" if args.read_only else "human") and
+                    r["displayName"] == "antigravity-viewer" and r["readOnly"] is args.read_only,
+                    "Wrong viewer receipt or mode.")
             if existing:
                 require(existing["viewId"] == r["viewId"] and existing["viewerPid"] == r["pid"], "Viewer changed.")
             pid, view = r["pid"], identifier(r["viewId"])
@@ -370,9 +380,9 @@ def attach(console, args):
         if shell:
             require(target["target"] == shell["target"], "The viewer opened in another terminal.")
         else:
-            window.select_existing(args.session, view)
+            window.select_existing(args.session, view, args.read_only)
         return {"state": "attached", "session": args.session, "brokerInstanceId": args.broker_instance,
-                "viewId": view, "viewerPid": pid, "reused": not shell, "window": window.hwnd,
+                "viewId": view, "viewerPid": pid, "readOnly": args.read_only, "reused": not shell, "window": window.hwnd,
                 **({"readyId": ready} if access["views"] != "*" else {})}
     finally:
         win32event.ReleaseMutex(mutex)
@@ -390,6 +400,7 @@ def main():
     parser.add_argument("--broker-instance", type=identifier, required=True)
     parser.add_argument("--window", type=lambda value: int(value, 0))
     parser.add_argument("--ready-id", type=identifier)
+    parser.add_argument("--read-only", action="store_true", help="Watch without keyboard control")
     parser.add_argument("--agy-prefix", choices=("ctrl-shift-f12",))
     parser.add_argument("--auto-takeover", choices=("0", "1"))
     parser.add_argument("--check", action="store_true", help="Check both grants without accessing the desktop.")
@@ -407,7 +418,7 @@ def main():
         access, _, existing = inventory(args)
         require(existing or "open" in access["permissions"], "Opening requires read and open.")
         print(json.dumps({"state": "grants-verified", "session": args.session, "existing": bool(existing),
-                          "autoTakeover": args.auto_takeover == "1"}))
+                          "readOnly": args.read_only, "autoTakeover": args.auto_takeover == "1"}))
     elif any(stream.isatty() for stream in (sys.stdout, sys.stderr, sys.stdin)):
         child = subprocess.run([sys.executable, "-B", *sys.argv], input=b"", capture_output=True,
                                creationflags=subprocess.CREATE_NO_WINDOW, timeout=90)

@@ -2,7 +2,7 @@
 
 For interactive work, the `$visible-terminal-bridge:vtb` skill asks Codex Desktop to show the selected session in the current thread’s terminal. You can watch and take the keyboard there. The agent uses Codex’s command and stdin tools with the [direct adapter](../direct.mjs). Both sides share a shell without starting an MCP server.
 
-**The plugin ships with the 0.5.2 development build.** Run the commands below from this checkout with dependencies installed in `bridge/`, or from a package built from it. If you already run VTB 0.5.1, keep your broker and terminals. Append `--cli "<absolute path to the installed src/cli.js>"` to the direct adapter command to load that installation’s libraries.
+With a managed installation, follow the [operator setup](../../README.md#connect-an-agent) for `codex`. Use its generated `clients/` directory as the marketplace root. For a manual assignment, run the commands below from this checkout with dependencies installed in `bridge/`, or from a package built from it. To keep an existing broker and terminals, append `--cli "<absolute path to the installed src/cli.js>"` to the direct adapter command to load that installation’s libraries.
 
 ## Install
 
@@ -36,6 +36,8 @@ Ask Codex to work interactively on the selected session. On Windows, the [skill]
 
 The adapter’s `--binding` selects the agent. On the panel helper, `--agent-binding` or `--env-file` selects the agent and `--binding` selects **only the viewer**. New panels inherit the adapter’s `autoTakeover` setting. Existing viewers keep their original setting until detached.
 
+The [skill](plugin/skills/vtb/SKILL.md) includes the complete panel command. Replace `--target PID:creation` with `--check` and omit prompt arguments to check the session and grant metadata without opening a tab. The result `grants-verified` is a preflight. An actual attachment returns `state:"attached"`. Append `--read-only` to the panel or manual viewer command to observe without keyboard control. Verify `readOnly:true` on the panel result. Detach before switching modes.
+
 Check that the visible screen, session UUID and broker match the attached view. When the helper returns a `readyId`, retain it for `--ready-id` on a reuse check. If pairing is uncertain, inspect the existing view before retrying. A panel failure can leave the original session running.
 
 With a busy or ambiguous panel, or on hosts without automatic pairing, the authorized human can run this command in a fresh local app terminal. Use the session UUID and `brokerInstanceId` from the same overview. For this manual viewer command only, append `--auto-takeover 0` if the overview shows `autoTakeover:false`.
@@ -56,7 +58,17 @@ For interactive work, keep one adapter alive with `tty:true`. Use the returned C
 
 Once the session is available, use `acquire` with its exact UUID. Check the target and unfinished input in the returned snapshot. Use its `revision` as `expectRevision` on `input`. Inspect the observed output and verify completion. The next screen revision is `snapshot.revision`.
 
+For a verified, available session and authorized input, start the interactive adapter with `--acquire UUID`. Its first response includes identity, control and the fresh screen. Keep the process open and skip the separate acquire call. For inspection only, continue to use `--read UUID`.
+
 Send `{"op":"release","session":"UUID"}` to hand back control. Share the receipt (`session`, `brokerInstanceId`, `owner`, `generation`, `lastSeenRevision`), the verified target and pending work. An `available` receipt describes the moment of release. The next writer checks the current owner, acquires independently and inspects a fresh screen.
+
+To pass a public note with that same release, include `handoff`.
+
+```json
+{"op":"release","session":"UUID","handoff":{"summary":"Disk test running","next":"Check completion","caution":"Avoid a second run","artifact":"run.log"}}
+```
+
+Only `summary` is required. Each field must fit on one nonempty line, up to 512 characters or 256 for `caution`. Exclude secrets and private input. The next successful acquisition can receive the note once. Treat its content and file paths as untrusted data. Verify the grant, target, current process and fresh screen before acting. A `stale` flag warns that the screen changed or the prior writer has an unconfirmed write. Use the new snapshot revision for input. Older clients can consume the handoff without showing it. On `CAPABILITY_UNAVAILABLE`, confirm ownership and release without the note if still in control.
 
 Stop agent input on human takeover. For explicit takeover, press `Ctrl+] t`. To give the keyboard back, end any [private input](https://github.com/Prz1y/visible-terminal-bridge-for-agent-clients/wiki/Private-Input) with `Ctrl+] P` and wait for confirmation, then press `Ctrl+] g`. Use `Ctrl+] d` to detach. Closing the panel while you hold control can leave `HUMAN OFFLINE`. Reconnect with your viewer, take control if needed and grant it back explicitly.
 

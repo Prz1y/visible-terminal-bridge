@@ -9,6 +9,9 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import stat
+import tempfile
+from uuid import UUID
 from ctypes import wintypes as w
 
 
@@ -426,9 +429,38 @@ def run_worker(request):
     return response
 
 
-def match_terminals(line, contains):
+def viewer_receipt(broker, session, name, principal, pids):
+    """Find a unique local receipt. Callers still verify the actual app and process."""
+    matches = []
+    for path in Path(tempfile.gettempdir()).glob("vtb-view-*.json"):
+        try:
+            ready = str(UUID(path.stem[len("vtb-view-"):]))
+            meta = path.lstat()
+            if (path.name != "vtb-view-" + ready + ".json" or not stat.S_ISREG(meta.st_mode)
+                    or getattr(meta, "st_file_attributes", 0) & 0x400 or meta.st_nlink != 1 or meta.st_size > 2048):
+                continue
+            data = path.read_bytes()
+            if not data.endswith(b"\n"):
+                continue
+            item = json.loads(data)
+            if not isinstance(item, dict) or item.get("brokerInstanceId") != broker or item.get("session") != session:
+                continue
+            if item.get("displayName") != name or item.get("principalId") != principal:
+                continue
+            if type(item.get("pid")) is int and item["pid"] in pids:
+                matches.append(ready)
+        except (OSError, ValueError, UnicodeError):
+            continue
+    if len(matches) > 1:
+        raise ConsoleError("Multiple viewers match. Select a verified target and ready ID.")
+    return matches[0] if matches else None
+
+
+def match_terminals(line, contains, exclude=()):
     matches = []
     for candidate in discover_terminals():
+        if candidate["target"] in exclude:
+            continue
         try:
             screen = run_worker({"action": "read", "target": candidate["target"]})
             check_screen(screen, {"expect_line": line, "expect_contains": contains})
@@ -453,6 +485,8 @@ def parse_args():
     commands.add_parser("list", help="List recognized Codex Desktop shell processes")
     match = commands.add_parser("match", help="Find the app console matching current visible terminal text")
     match.add_argument("--line", help="Exact current cursor line")
+    match.add_argument("--exclude-target", action="append", default=[],
+                       help="Exclude a PID:creation from the list taken before opening this panel")
     match.add_argument("--contains", action="append", default=[], help="Additional literal text on screen")
     read = commands.add_parser("read", help="Read the current screen and cursor")
     add_target_argument(read)
@@ -494,7 +528,7 @@ def main():
     if args.action == "match":
         if args.line is None and not args.contains:
             raise ConsoleError("Match using the current thread's actual visible prompt or screen text.")
-        matches = match_terminals(args.line, args.contains)
+        matches = match_terminals(args.line, args.contains, args.exclude_target)
         emit({"matches": matches, "unique": len(matches) == 1})
         return 0 if len(matches) == 1 else 2
 

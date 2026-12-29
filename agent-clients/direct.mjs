@@ -37,7 +37,7 @@ export async function directSchemas(cli = ownCli) {
   const logs = fields('logs', { details: true, recording: true });
   const { attachOptions, conversationId, ...creation } = createFields;
   return {
-    overview: z.strictObject({ session: uuid.optional() }),
+    overview: z.strictObject({ session: uuid.optional(), activity: z.literal(true).optional() }),
     list: fields('list', { details: true }),
     read: fields('snapshot', { conversationId: true, preferDelta: true }),
     events: fields('subscribe', { preferDelta: true }).extend({
@@ -48,7 +48,8 @@ export async function directSchemas(cli = ownCli) {
     output: contract.output.params, logs, replay: logs, 'secret-status': contract['secret-status'].params,
     create: z.strictObject({ ...creation, attachOptions: attachOptions.unwrap().omit({ autoTakeover: true }).optional() }),
     attach: fields('open', { autoTakeover: true }), focus: contract.focus.params, 'close-view': contract['close-view'].params,
-    acquire: z.strictObject({ session: uuid, ttlMs: acquireFields.ttlMs, history: acquireFields.history }),
+    acquire: z.strictObject({ session: uuid, ttlMs: acquireFields.ttlMs, history: acquireFields.history,
+      activity: z.literal(true).optional() }),
     renew: fields('renew', { conversationId: true, lease: true, generation: true }),
     input: action.extend({ capture: z.enum(['bash', 'ssh-bash', 'powershell', 'cmd']).optional(), replies: replies.optional() }),
     release: fields('release', { conversationId: true, lease: true }),
@@ -95,10 +96,13 @@ export async function openDirect({ client, cli = ownCli, conversationId = random
       'STALE_INSTANCE', 'Broker or principal changed. Verify the new assignment before reconnecting.');
   }
 
-  async function call(request, { signal } = {}) {
+  async function call(request, { signal, identify = false } = {}) {
     check(request && typeof request.op === 'string' && Object.hasOwn(schemas, request.op),
       'INVALID_OPERATION', 'Choose a supported VTB operation.');
     const { op, ...raw } = request;
+    if (op === 'release' && raw.handoff !== undefined) {
+      check(schemas.release.shape.handoff, 'CAPABILITY_UNAVAILABLE', 'The installed runtime lacks release.handoff.');
+    }
     const parsed = schemas[op].safeParse(raw);
     check(parsed.success, 'INVALID_PARAMS', 'Invalid ' + op + ' fields. Use exact UUIDs and omit private control fields.');
     const params = parsed.data;
@@ -132,18 +136,27 @@ export async function openDirect({ client, cli = ownCli, conversationId = random
     try {
       const result = await pool.withClient({ signal }, async connection => {
         verify(connection);
+        if (params.activity) check(schemas.read.shape.activity && connection.hello.capabilities.includes('session.activity'),
+          'CAPABILITY_UNAVAILABLE', 'The broker lacks session.activity.');
+        if (op === 'acquire' && schemas.release.shape.handoff && connection.hello.capabilities.includes('release.handoff')) {
+          params.includeHandoff = true;
+        }
         const invoke = (method, args) => invokeOnClient(connection, method, args, { exact: true, compact: true, signal, timeoutMs });
-        if (op !== 'overview') return invoke(methods[op] ?? op, params);
+        if (op !== 'overview' && !(identify && op === 'acquire')) return invoke(methods[op] ?? op, params);
         const { version, protocol, runtimeId, brokerInstanceId, access, health } = await invoke('info', {});
         const info = { version, protocol, runtimeId, brokerInstanceId, access, health: { status: health.status },
           autoTakeover: automatic };
-        if (session) return { ...info, snapshot: await invoke('snapshot', { session, conversationId }) };
-        const sessions = await invoke('list', { status: 'active', creationContext: true });
+        // An explicit startup acquisition already returns a fresh screen. Do
+        // not list unrelated terminals or perform a separate screen read.
+        if (op === 'acquire') return { ...info, ...await invoke('acquire', params) };
+        if (session) return { ...info, snapshot: await invoke('snapshot', { session, conversationId, activity: params.activity }) };
+        const sessions = await invoke('list', { status: 'active', creationContext: true, activity: params.activity });
         // Leave per-view window metadata and recovery details to an explicit list.
         return { ...info, sessions: sessions.map(item => ({
           id: item.id, name: item.name, pid: item.pid, program: item.program, status: item.status,
           private: item.private, control: item.control, viewerCount: item.viewerCount,
           ...(item.creationContext && { creationContext: item.creationContext }),
+          ...(item.activity && { activity: item.activity }),
         })) };
       });
       if (op === 'acquire') {
@@ -219,8 +232,10 @@ function send(value, out = process.stdout) {
 async function main() {
   const { values } = parseArgs({ options: {
     client: { type: 'string' }, cli: { type: 'string' }, 'env-file': { type: 'string' },
-    binding: { type: 'string' }, once: { type: 'boolean' }, read: { type: 'string' },
+    activity: { type: 'boolean' }, binding: { type: 'string' }, once: { type: 'boolean' }, read: { type: 'string' }, acquire: { type: 'string' },
   } });
+  check(values.acquire === undefined || (!values.once && values.read === undefined && values.acquire),
+    'INVALID_ARGUMENTS', 'Use --acquire UUID by itself for an interactive writer.');
   const file = values['env-file'];
   check(Boolean(file) !== Boolean(values.binding) && !Object.keys(process.env).some(key => /^VTB_/i.test(key)),
     'INVALID_SELECTOR', 'Select one --env-file or --binding without inherited VTB overrides.');
@@ -238,11 +253,22 @@ async function main() {
   process.once('SIGTERM', stop);
   process.stdout.once('error', stop);
   try {
-    send(await bridge.call({ op: 'overview', session: values.read }));
-    if (values.once || values.read) return;
+    if (values.acquire) {
+      pending = new AbortController();
+      process.stdin.once('end', cancel);
+      process.stdin.once('close', cancel);
+      const response = await bridge.call({ op: 'acquire', session: values.acquire, activity: values.activity },
+        { identify: true, signal: pending.signal });
+      if (pending.signal.aborted || process.stdin.destroyed) return;
+      pending = undefined;
+      send(response);
+    } else {
+      send(await bridge.call({ op: 'overview', session: values.read, activity: values.activity }));
+      if (values.once || values.read || process.stdin.destroyed) return;
+      process.stdin.once('end', cancel);
+      process.stdin.once('close', cancel);
+    }
     if (process.stdin.isTTY) process.stdin.setRawMode(true);
-    process.stdin.once('end', cancel);
-    process.stdin.once('close', cancel);
     const lines = createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity });
     process.stdin.once('close', () => lines.close());
     for await (const line of lines) {

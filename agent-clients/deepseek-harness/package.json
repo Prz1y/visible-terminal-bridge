@@ -1,6 +1,6 @@
 {
   "name": "@local/visible-terminal-bridge",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Use native DeepSeek Harness tools to share VTB terminal sessions with other agents and people.",
   "private": true,
   "type": "module",

@@ -154,7 +154,7 @@ window.__ModuleLoader__.load({
         const busy = state === 'opening';
         const invalid = state === 'invalid';
         const prompt = label('VTB session UUID', 'VTB 会话 UUID');
-        async function open(event) {
+        async function open(event, readOnly = false) {
           const node = field.current;
           if (!event.isTrusted || pending.current || !node || !tab.visible || tab.signal.aborted ||
               foreground?.aborted !== false || sidebar.mounted.getSnapshot() !== agentId) return;
@@ -174,9 +174,11 @@ window.__ModuleLoader__.load({
           chat.addEventListener('abort', cancel, { once: true });
           tab.signal.addEventListener('abort', cancel, { once: true });
           try {
-            const result = await rpc('open', { agentId, session }, request.signal);
+            const result = await rpc('open', readOnly ? { agentId, session, readOnly: true } : { agentId, session }, request.signal);
             if (request.signal.aborted) return;
-            if (result?.session !== session || !result.panelId) throw Error('Unexpected panel');
+            if (result?.session !== session || !result.panelId || (result.readOnly ?? false) !== readOnly) {
+              throw Error('Unexpected panel');
+            }
             node.value = '';
             // The existing roster subscription opens or reveals the panel.
             // Close only this form, never a viewer or an unrelated tab.
@@ -202,9 +204,13 @@ window.__ModuleLoader__.load({
               onChange: () => setState('idle') }),
             (invalid || state === 'unavailable') && h('p', { role: 'alert' }, invalid
               ? label('Use the full UUID, including all four hyphens.', '请输入完整 UUID，包含四个连字符。')
-              : label('Session unavailable. Check the UUID and your access.', '无法打开会话。请检查 UUID 和访问权限。')),
-            h(Button, { variant: 'primary', size: 'md', disabled: busy, onClick: open },
-              busy ? label('Opening…', '正在打开…') : label('Open', '打开'))));
+              : label('Check the UUID, access and open tabs. Detach before changing modes. You can also use vtbtui.',
+                '请检查会话 UUID、授权和现有标签。切换模式前先分离，也可用 vtbtui 接回。')),
+            h('div', { className: 'vtb-connect-actions' },
+              h(Button, { variant: 'outline', size: 'md', disabled: busy, onClick: event => open(event, true) },
+                label('View only', '只读查看')),
+              h(Button, { variant: 'primary', size: 'md', disabled: busy, onClick: event => open(event) },
+                busy ? label('Opening…', '正在打开…') : label('Open', '打开')))));
       }
 
       function Terminal({ agentId, panel, theme, close }) {
@@ -241,7 +247,8 @@ window.__ModuleLoader__.load({
             if (first.session !== session || !first.rows?.length || !Number.isSafeInteger(first.nextSequence)) throw Error();
             state.sequence = first.nextSequence;
             setFrame(first);
-          }).catch(() => fail('Terminal unavailable. Check the tab or reconnect.'));
+          }).catch(() => fail(label('Terminal unavailable. Check the tab or reconnect with vtbtui.',
+            '终端不可用，请检查标签页或用 vtbtui 接回。')));
           return () => { controller.abort(); link.current = null; };
         }, [agentId, panelId, session, attempt]);
 
@@ -272,7 +279,8 @@ window.__ModuleLoader__.load({
                   setFrame(update);
                 }
               }
-            } catch { fail('Terminal connection interrupted. Check the screen before continuing.'); }
+            } catch { fail(label('Terminal connection interrupted. Check the screen before continuing.',
+              '终端连接已中断。重新连接后请先检查屏幕。')); }
           }
           // Wait until React committed the grid and the visible tab had a paint.
           paint = win.requestAnimationFrame(() => { paint = win.requestAnimationFrame(follow); });
@@ -294,7 +302,8 @@ window.__ModuleLoader__.load({
             if (key === last || cols === frame.cols && rows === frame.rows.length) return;
             last = key;
             call('resize', { cols, rows }).catch(() => {
-              if (!signal.aborted) setNotice('Resize unavailable. Scroll to view the full screen.');
+              if (!signal.aborted) setNotice(label('Resize unavailable. Scroll to view the full screen.',
+                '无法调整终端大小，请滚动查看完整屏幕。'));
             });
           };
           const observer = new win.ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(fit, 150); });
@@ -309,7 +318,8 @@ window.__ModuleLoader__.load({
           const state = link.current;
           if (!writable || !state || state.signal.aborted || !text) return;
           const generation = control.generation;
-          if (state.count >= 128) return state.fail('Input paused. Check the screen before continuing.');
+          if (state.count >= 128) return state.fail(label('Input paused. Check the screen before continuing.',
+            '输入已暂停。继续操作前请先检查屏幕。'));
           state.count++;
           state.pending = state.pending.then(async () => {
             if (state.signal.aborted) return;
@@ -317,10 +327,24 @@ window.__ModuleLoader__.load({
             if (result?.nextSequence !== state.sequence + 1) throw Error('Unconfirmed input');
             state.sequence = result.nextSequence;
             state.count--;
-          }).catch(() => state.fail('Input unconfirmed. Reconnect and inspect the screen before typing again.'));
+          }).catch(() => state.fail(label('Input unconfirmed. Reconnect and inspect the screen before typing again.',
+            '输入结果未确认。请重新连接并检查屏幕，勿重复输入。')));
+        }
+        function history(direction) {
+          const state = link.current;
+          if (!panel.readOnly || !ready || masked || !state || state.signal.aborted) return;
+          state.call('history', { direction }).catch(() => {
+            if (!state.signal.aborted) setNotice(label('History unavailable.', '历史记录不可用。'));
+          });
         }
         function onKeyDown(event) {
-          if (!event.isTrusted || !writable) return;
+          if (!event.isTrusted) return;
+          if (panel.readOnly && ['PageUp', 'PageDown', 'Escape'].includes(event.key)) {
+            event.preventDefault();
+            event.stopPropagation();
+            return history(event.key === 'Escape' ? 'live' : event.key === 'PageUp' ? 'previous' : 'next');
+          }
+          if (!writable) return;
           if (event.ctrlKey && event.key.toLowerCase() === 'c') {
             const selection = event.currentTarget.ownerDocument.getSelection();
             if (selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode)) return;
@@ -338,7 +362,8 @@ window.__ModuleLoader__.load({
           const text = event.clipboardData.getData('text/plain');
           if (!text) return;
           if (new TextEncoder().encode(text).length > 8192 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text)) {
-            setNotice('Paste blocked. Use plain text up to 8 KiB without terminal control codes.');
+            setNotice(label('Paste blocked. Use plain text up to 8 KiB without terminal control codes.',
+              '无法粘贴。请使用不含终端控制码、大小不超过 8 KiB 的纯文本。'));
             return;
           }
           setNotice('');
@@ -352,23 +377,31 @@ window.__ModuleLoader__.load({
               screen.current?.focus({ preventScroll: true });
             } }, name);
         }
-        const owner = !ready ? error ? 'Disconnected' : 'Connecting…' : masked ? 'Private' :
-          control.mine ? frame.private ? 'Private input' : 'You' : control.owner === 'agent' ? control.agent || 'Agent' :
-            control.owner === 'human' ? 'Human' : 'Available';
+        const owner = !ready ? error ? label('Disconnected', '已断开') : label('Connecting…', '正在连接…') :
+          masked ? label('Private', '私密模式') :
+          control.owner === 'human' && control.disconnected ? label('Human offline', '人工已离线') :
+          control.mine ? frame.private ? label('Private input', '私密输入') : label('You', '你正在控制') :
+            control.owner === 'agent' ? control.agent || label('Agent', '智能体') :
+              control.owner === 'human' ? label('Human', '人工控制') : label('Available', '可接管');
         return h('section', { 'data-vtb-panel': true, 'data-vtb-ready': ready, 'data-sidebar-terminal': true },
           h('div', { className: 'vtb-actions' },
-            h('span', { role: 'status', title: session }, owner, panel.readOnly ? ' · Read only' : ''),
-            !panel.readOnly && action('Take control', 't', writable && !control.mine),
-            !panel.readOnly && action('Hand back', 'g', writable && control.mine && !frame.private),
-            !panel.readOnly && action(frame?.private ? 'End private input' : 'Private input', frame?.private ? 'P' : 'p', writable && control.mine),
-            h(Button, { size: 'sm', variant: 'outline', onClick: close, title: 'Ctrl+] d' }, 'Detach')),
+            h('span', { role: 'status', title: session }, owner, panel.readOnly ? label(' · Read only', ' · 只读') : ''),
+            !panel.readOnly && action(label('Take control', '接管'), 't', writable && !control.mine),
+            !panel.readOnly && action(label('Hand back', '交还'), 'g', writable && control.mine && !frame.private),
+            !panel.readOnly && action(frame?.private ? label('End private input', '结束私密输入') : label('Private input', '私密输入'),
+              frame?.private ? 'P' : 'p', writable && control.mine),
+            panel.readOnly && h(Button, { size: 'sm', variant: 'outline', disabled: !ready || masked,
+              onClick: () => history('previous'), title: 'PageUp' }, label('History', '历史')),
+            panel.readOnly && h(Button, { size: 'sm', variant: 'outline', disabled: !ready || masked,
+              onClick: () => history('live'), title: 'Esc' }, label('Live', '实时')),
+            h(Button, { size: 'sm', variant: 'outline', onClick: close, title: panel.readOnly ? undefined : 'Ctrl+] d' }, label('Detach', '分离'))),
           error && h('div', { className: 'vtb-actions', role: 'alert' }, error,
-            h(Button, { size: 'sm', variant: 'outline', onClick: () => setAttempt(n => n + 1) }, 'Reconnect')),
+            h(Button, { size: 'sm', variant: 'outline', onClick: () => setAttempt(n => n + 1) }, label('Reconnect', '重新连接'))),
           notice && h('div', { className: 'vtb-actions', role: 'status' }, notice),
           h('div', { ref: screen, role: 'application', 'aria-label': 'VTB terminal', tabIndex: 0, dir: 'ltr',
             className: 'vtb-screen', style: { fontFamily: font, fontSize }, onKeyDown, onPaste,
             onCompositionEnd: e => { if (e.isTrusted) send(e.data); } },
-          masked ? 'Private input is active in another view.' :
+          masked ? label('Private input is active in another view.', '其他窗口正在进行私密输入。') :
             frame && h('div', { ref: content, className: 'vtb-grid', style: { width: frame.cols + 'ch' } }, grid(frame, height))));
       }
 
@@ -449,6 +482,7 @@ window.__ModuleLoader__.load({
     [data-vtb-connect] p { margin:0;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.5 }
     [data-vtb-connect] [role=alert] { color:var(--dsw-alias-state-error,#d34c50) }
     [data-vtb-connect] input { font:13px ui-monospace,Consolas,monospace }
+    [data-vtb-connect] .vtb-connect-actions { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px }
     [data-vtb-connect] button { align-self:flex-end;min-width:76px }
     @keyframes vtb-blink { 50% { opacity:0 } }
     @media (prefers-reduced-motion:reduce) { [data-vtb-panel] .vtb-grid span { animation:none !important } }

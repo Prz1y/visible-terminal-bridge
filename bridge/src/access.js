@@ -66,6 +66,19 @@ export function authorize(context, method, params, findView) {
     if (!allowed(context, 'read')) deny();
     if (params.history && !allowed(context, 'history')) deny();
   }
+  if (method === 'release' && params.handoff) {
+    if (!allowed(context, 'read')) deny();
+    // Catch accidental copies of *this caller's* VTB credentials. Free text
+    // must still be non-sensitive. Never classify arbitrary user secrets.
+    const principal = principals.get(context.access.principalId);
+    const reserved = [params.lease, params.conversationId, principal?.token].filter(Boolean)
+      .map(id => id.toLowerCase());
+    for (const value of Object.values(params.handoff)) {
+      const text = value.toLowerCase();
+      requireValue(!reserved.some(id => text.includes(id)),
+        'INVALID_PARAMS', 'Keep VTB credentials and conversation identifiers out of handoff notes.');
+    }
+  }
   if (method === 'create' && params.captureOutput && !allowed(context, 'history')) deny();
   if (method === 'create' && Object.keys(params.envRefs || {}).length && !allowed(context, 'secret-use')) deny();
   if (method === 'create' && params.attach && !allowed(context, 'open')) deny();

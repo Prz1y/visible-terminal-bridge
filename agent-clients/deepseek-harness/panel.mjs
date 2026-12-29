@@ -91,7 +91,7 @@ export function panelCalls(agent, runtime, binding, call, native) {
   const controller = agent.ctx?.get?.('terminalController');
   const embedded = () => process.platform === 'win32' &&
     agent.ctx?.get?.('sandboxPolicy')?.resolve({ session: agent.session }).mode === 'workspace-write';
-  async function show(session, readOnly, signal, reveal = false, fromGuide) {
+  async function show(session, readOnly, signal, reveal = false, fromGuide, keepMode = false) {
     if (!binding || (!controller && !embedded()) || agent.session?.header?.origin === 'subagent' ||
         agent.ctx.get('workingDirectory')?.host(agent.session) !== undefined) {
       throw unavailable('A configured main-chat local DSH panel is required.');
@@ -107,7 +107,7 @@ export function panelCalls(agent, runtime, binding, call, native) {
     // Windows' confined shell launcher cannot inherit ConPTY handles. The
     // plugin tab displays the assigned PTY without starting any shell.
     if (fromGuide || embedded()) {
-      return native(agent, target, runtime, binding, signal, reveal, fromGuide);
+      return native(agent, target, runtime, binding, signal, reveal, fromGuide, keepMode);
     }
     let opening = panels.get(session);
     if (opening) {
@@ -116,8 +116,12 @@ export function panelCalls(agent, runtime, binding, call, native) {
       if (!active) {
         if (panels.get(session) === opening) panels.delete(session);
         opening = panels.get(session);
-      } else if (receipt(path, target)?.viewId !== live.viewId) {
-        throw unavailable('The existing panel no longer matches the requested viewer or mode.');
+      } else {
+        // A new agent lease must not upgrade an existing human observer.
+        if (keepMode) target.readOnly = live.readOnly;
+        if (receipt(path, target)?.viewId !== live.viewId) {
+          throw unavailable('The existing panel no longer matches the requested viewer or mode.');
+        }
       }
     }
     const reused = Boolean(opening);
@@ -128,7 +132,7 @@ export function panelCalls(agent, runtime, binding, call, native) {
     try {
       const { terminal, live } = await opening;
       return { kind: 'dsh-panel', state: 'attached', sessionId: session, brokerInstanceId,
-        terminalId: terminal.id, viewId: live.viewId, readOnly, reused };
+        terminalId: terminal.id, viewId: live.viewId, readOnly: live.readOnly, reused };
     } catch {
       if (panels.get(session) === opening) panels.delete(session);
       signal.throwIfAborted();
@@ -146,7 +150,8 @@ export function panelCalls(agent, runtime, binding, call, native) {
     const { attach, ...params } = request;
     const auto = binding && (controller || embedded()) && agent.session?.header?.origin !== 'subagent';
     if (op === 'acquire') {
-      const view = (attach ?? (auto && !headless.has(session))) && await show(session, false, signal);
+      const view = (attach ?? (auto && !headless.has(session))) &&
+        await show(session, false, signal, false, undefined, attach === undefined);
       const result = await call(params, signal);
       return view ? { ...result, view } : result;
     }

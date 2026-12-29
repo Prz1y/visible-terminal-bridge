@@ -104,6 +104,21 @@ function makeTty(cols = 100, rows = 24) {
     assert.ok(rows.includes('Human offline') && rows.includes('Guided prompts  Off') && rows.includes('Size'));
     assert.ok(rows.includes('Target declared at creation') && rows.includes('Task declared at creation'));
   }
+  const guidance = (row, interactive) => layout({ items: [row], index: 0, details: true, footer,
+    width: 96, height: 18, interactive }).map(line => stripAnsi(line ?? '')).join('\n');
+  assert.match(guidance(offline, true), /Human offline\. Enter, Ctrl\+\] t/);
+  assert.match(guidance(offline, false), /Read only/);
+  assert.doesNotMatch(guidance(offline, false), /take over/);
+  assert.match(guidance({ ...s1, control: { ...s1.control, owner: 'agent' } }, true), /V to watch/);
+  assert.match(guidance({ ...s1, status: 'lost' }, true), /Check the remote task/);
+  assert.doesNotMatch(guidance({ ...offline, private: true }, true), /take over|Declared (target|task)/);
+  const activity = { revision: 8, progress: { source: 'counter', current: 4, total: 25 },
+    lastOutputAt: '2026-12-01T00:01:02.000Z', retained: { first: 1024, end: 2048, gap: true } };
+  const work = { ...s1, activity, recoveryMs: 300000 };
+  assert.match(guidance(work, true), /Visible progress  4\/25/);
+  assert.match(guidance(work, true), /1024 bytes retained.+earlier output unavailable/);
+  assert.match(guidance(work, true), /Recovery window  300 s/);
+  assert.doesNotMatch(guidance({ ...work, private: true }, true), /Visible progress|Last output|retained/);
   const initial = makeSnapshot(s1, 10, 'CURRENT');
   assert.equal(applyFrame(initial, makeSnapshot(s1, 9, 'STALE')), initial);
   assert.equal(applyFrame(initial, { ...initial, incremental: true, revision: 11, baseRevision: 10, scrollUp: 1, changes: [] }), null);

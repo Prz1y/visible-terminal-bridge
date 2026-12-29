@@ -70,6 +70,9 @@ async function exercise({ peer, hello, info, file }, client, alternate = false) 
     assert.equal(view.viewerPid, viewerPid);
     assert.equal(item.control.generation, held.control.generation);
     assert.ok(!output.includes('DO_NOT_FORWARD'));
+    const menuKey = alternate ? 'Ctrl+Shift+F12' : 'Ctrl+]';
+    await until(() => output.includes(menuKey + ' c'));
+    if (alternate) assert.ok(!output.includes('Ctrl+] c'));
 
     if (!alternate) {
       // With explicit takeover enabled, an ordinary key is rejected while the agent holds control.

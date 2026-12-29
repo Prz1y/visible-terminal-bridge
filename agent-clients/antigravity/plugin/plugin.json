@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "visible-terminal-bridge",
   "displayName": "Visible Terminal Bridge",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Inspect a live terminal, send guarded input and hand the same shell or SSH session to another agent or a person through a direct local connection.",
   "logo": "icon.svg",
   "suggestedPrompts": [

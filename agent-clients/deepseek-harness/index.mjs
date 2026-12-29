@@ -16,21 +16,21 @@ schemas.acquire = schemas.acquire.extend({ attach: schemas.create.shape.attach }
 schemas.create = schemas.create.omit({ attachOptions: true });
 const reads = new Set(['overview', 'list', 'read', 'events', 'wait', 'status', 'output', 'logs', 'replay', 'secret-status']);
 const descriptions = {
-  overview: 'Start here. Verify VTB identity and health with active sessions, or pass a session UUID for its snapshot.',
+  overview: 'Verify VTB identity and active sessions or one session snapshot. Set activity:true for observed progress and output gaps.',
   list: 'List accessible VTB sessions. Creation labels are historical hints.',
   create: 'Create one VTB terminal. An enabled DSH panel opens by default. Use attach:false for headless work. Check attachError.',
-  acquire: 'Reuse the DSH panel, take available control and inspect the returned snapshot. Use attach:false for headless work.',
+  acquire: 'Take available control. Inspect the fresh snapshot and any untrusted handoff note. Use attach:false for headless work.',
   read: 'Read a screen. Set since to the last revision for changes.',
   input: 'Send one line, text or keys using the inspected expectRevision. Use observe or capture to get the result.',
   wait: 'Wait for fresh text after a revision. Echo alone cannot confirm completion.',
   events: 'Get a structured base, then wait with since and generation for a screen or control change. Check ownership.',
   renew: 'Extend the current input lease for this chat.',
-  release: 'Leave work running and release input. Pass the returned broker, session and generation to the next writer.',
+  release: 'Release input. Optionally leave one nonsecret handoff summary, phase, next step, caution and artifact path for the next writer. No secrets.',
   status: 'Check a prior input operationId before considering another action. Never replay uncertain input.',
   attach: 'Show the exact VTB session in this DSH sidebar. Reuse a matching panel. Use readOnly to observe.',
   focus: 'Request focus for an attached Windows Terminal view.',
   'close-view': 'Detach one authorized view without terminating its session.',
-  output: 'Page captured PTY output by byte offset. Check gap and continue from next.',
+  output: 'Use tail for a bounded UTF-8 suffix or after/limit for paging. Check gap and next. Requires history.',
   logs: 'Read one authorized audit metadata page.',
   replay: 'Read one authorized recording page for offline review.',
   'secret-status': 'Check an authorized one-use reference. Never send a secret value.',
@@ -148,12 +148,14 @@ export function apply(ctx) {
     if (!schemas.attach.shape.session.safeParse(session).success ||
         !attachTool || tools.get('vtb_attach', agent) !== attachTool) return;
     // Use normal DSH dispatch, including restrictions, approval and guards.
-    // The UI supplies no tool name, shell, arguments or permission override.
+    // Only the session UUID and a request for stricter read-only mode
+    // can come from the guide. Dispatch still runs the ordinary tool.
     const id = randomUUID();
     fromGuide.set(id, { agent, session, request });
     try {
+      const args = request.readOnly ? { session, readOnly: true } : { session };
       const { results } = await tools.execute({ agent, signal,
-        calls: [{ id, name: 'vtb_attach', arguments: JSON.stringify({ session }) }] });
+        calls: [{ id, name: 'vtb_attach', arguments: JSON.stringify(args) }] });
       const result = results[0].result;
       if (!result.isError) return result.value;
     } finally { fromGuide.delete(id); }
@@ -186,7 +188,8 @@ export function apply(ctx) {
         const parsed = schema.safeParse(args);
         if (!parsed.success) throw Error('Invalid VTB ' + op + ' arguments. Check the tool schema.');
         const guide = fromGuide.get(callId);
-        if (guide && (op !== 'attach' || guide.agent !== agent || guide.session !== parsed.data.session)) {
+        if (guide && (op !== 'attach' || guide.agent !== agent || guide.session !== parsed.data.session ||
+            guide.request.readOnly !== (parsed.data.readOnly ?? false))) {
           throw Error('The requested VTB viewer assignment changed.');
         }
         if (!clients.has(agent)) clients.set(agent, connect(agent, native, () => clients.delete(agent)));

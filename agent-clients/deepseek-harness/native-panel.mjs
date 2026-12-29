@@ -135,17 +135,18 @@ async function route(chat, method, params, signal, peer, open) {
     // A guide action can reveal one authorized terminal in the watched chat.
     // Never accept arbitrary dispatch options or redirect another viewer.
     const { session } = params;
-    if (typeof session !== 'string' || Object.keys(params).length !== 2 || chat.manual ||
+    const readOnly = params.readOnly === true;
+    if (typeof session !== 'string' || Object.keys(params).length !== (readOnly ? 3 : 2) || chat.manual ||
         !(performance.now() - chat.watches.get(peer) < 45000)) return denied();
-    const request = { agent: chat.agent, peer, session, signal };
+    const request = { agent: chat.agent, peer, session, readOnly, signal };
     chat.manual = request;
     try {
       const view = await open(chat.agent, session, signal, request);
       const panel = view && chat.panels.get(view.terminalId);
       if (!active() || !panel || panel.peer !== peer || panel.viewId !== view.viewId ||
-          panel.target.session !== session) return denied();
+          panel.target.session !== session || panel.target.readOnly !== readOnly) return denied();
       request.accepted = true;
-      return ok({ panelId: panel.panelId, session, reused: view.reused });
+      return ok({ panelId: panel.panelId, session, readOnly, reused: view.reused });
     } finally {
       chat.manual = undefined;
       if (!request.accepted && request.created) await request.created.close();
@@ -180,13 +181,19 @@ async function route(chat, method, params, signal, peer, open) {
     return attached && !signal.aborted && !panel.closed ? ok() : denied();
   }
   if (!panel.viewId) return denied();
+  if (method === 'history' && panel.target.readOnly) {
+    if (!['previous', 'next', 'live'].includes(params.direction)) return denied();
+    panel.send({ type: 'history', direction: params.direction });
+    return ok();
+  }
+  if (panel.target.readOnly) return denied();
   if (method === 'resize') {
     const { cols, rows } = params;
     if (!Number.isInteger(cols) || cols < 20 || cols > 240 || !Number.isInteger(rows) || rows < 6 || rows > 100) return denied();
     panel.send({ type: 'resize', cols, rows });
     return ok();
   }
-  if (method !== 'input' || panel.target.readOnly || panel.writing) return denied();
+  if (method !== 'input' || panel.writing) return denied();
   const { text, sequence, generation } = params;
   if (typeof text !== 'string' || !text || Buffer.byteLength(text) > 65536 || sequence !== panel.sequence + 1 ||
       !Number.isSafeInteger(generation) || generation < 0) return denied();
@@ -241,7 +248,7 @@ export function installPanels(ctx, open) {
     });
   });
 
-  return async function show(agent, target, runtime, binding, signal, reveal = false, request) {
+  return async function show(agent, target, runtime, binding, signal, reveal = false, request, keepMode = false) {
     signal.throwIfAborted();
     const chat = chatFor(agent);
     if (!chat || !activeChat(chat)) throw unavailable('No active local DSH panel provider.');
@@ -249,10 +256,12 @@ export function installPanels(ctx, open) {
     // Carry the exact request through any delayed tool approval and broker
     // discovery. A new workspace has a new chat record even for the same Agent.
     if (request && (chat.manual !== request || request.agent !== agent || request.session !== target.session ||
+        request.readOnly !== target.readOnly ||
         request.signal.aborted || !(performance.now() - chat.watches.get(request.peer) < 45000) ||
         (existing?.peer && existing.peer !== request.peer))) {
       throw unavailable('The original viewer request is no longer active.');
     }
+    if (existing && keepMode && !request) target = { ...target, readOnly: existing.target.readOnly };
     if (existing && (existing.target.principalId !== target.principalId ||
         existing.target.brokerInstanceId !== target.brokerInstanceId || existing.target.readOnly !== target.readOnly)) {
       throw unavailable('The open panel belongs to another assignment or mode.');

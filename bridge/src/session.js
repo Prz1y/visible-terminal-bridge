@@ -55,6 +55,8 @@ function keySequence(name, modes) {
 }
 
 export class TerminalSession extends EventEmitter {
+  #handoff;
+
   constructor({ name, program, cols = 100, rows = 30, envRecipient = null, captureOutput = false, holdOnExit = 'never' }) {
     super();
     validateSize(cols, rows);
@@ -108,6 +110,7 @@ export class TerminalSession extends EventEmitter {
       // A null exit is a real loss notification, not a missing notification.
       if (!this.pid) { earlyExit = exit; return; }
       this.ended = true;
+      this.#handoff = undefined;
       if (exit) this.exitedAt = new Date().toISOString();
       else this.lostAt = new Date().toISOString();
       const closing = this.status === 'closing';
@@ -164,7 +167,10 @@ export class TerminalSession extends EventEmitter {
   }
 
   enqueueOutput(data) {
-    if (this.output && !this.isPrivate()) this.output.append(data);
+    if (!this.isPrivate()) {
+      this.lastOutputAt = Date.now();
+      this.output?.append(data);
+    }
     if (this.privateView) this.privateView.freshOutput = true;
     const bytes = Buffer.byteLength(data);
     this.pendingBytes += bytes;
@@ -311,6 +317,7 @@ export class TerminalSession extends EventEmitter {
 
   privacyChanged(principalId, viewId) {
     this.privacyEpoch++;
+    this.lastOutputAt = undefined;
     this.output?.clear();
     this.display.clear();
     this.setControl('human', { principalId, viewId });
@@ -332,8 +339,12 @@ export class TerminalSession extends EventEmitter {
     this.emit('decision', entry);
   }
 
-  setControl(owner, { agent = null, principalId = null, viewId = null, disconnected = false, ttlMs, conversationId } = {}) {
+  setControl(owner, { agent = null, principalId = null, viewId = null, disconnected = false,
+    ttlMs, conversationId, handoff } = {}) {
     clearTimeout(this.leaseTimer);
+    // Only an explicit annotated release sets this. Every later owner,
+    // including a human or a legacy client, consumes it without forwarding.
+    this.#handoff = handoff;
     this.control = { owner, agent, principalId, viewId, disconnected, expiresAt: null, private: Boolean(this.privateView),
       generation: this.control.generation + 1 };
     // A PTY can retain an unfinished edit across *any* change of owner.
@@ -366,12 +377,13 @@ export class TerminalSession extends EventEmitter {
   }
 
   revoke(principalId, reason) {
+    if (this.#handoff?.principalId === principalId) this.#handoff = undefined;
     if (this.control.owner !== 'agent' || this.control.principalId !== principalId) return;
     this.decision('revoke', principalId, 'accepted', { reason, conversationId: this.lease.conversationId });
     this.setControl('available');
   }
 
-  acquire(agent, principalId, ttlMs, conversationId) {
+  acquire(agent, principalId, ttlMs, conversationId, includeHandoff) {
     this.ensureRunning();
     this.expire();
     requireValue(typeof agent === 'string' && agent.trim().length > 0,
@@ -383,9 +395,12 @@ export class TerminalSession extends EventEmitter {
     // Only the original successful acquisition may return the token.
     requireValue(this.control.owner === 'available', 'AGENT_CONTROL',
       'Input is leased. Renew with the original lease or wait for a handoff or expiry.');
+    const note = includeHandoff && this.#handoff;
+    const handoff = note && { ...note, generation: this.control.generation,
+      stale: note.stale || note.revision !== this.revision || this.pendingBytes > 0 || Boolean(this.input.writing) };
     this.setControl('agent', { agent, principalId, ttlMs, conversationId });
     this.decision('acquire', principalId, 'accepted', { conversationId });
-    return { session: this.id, lease: this.lease.token, control: { ...this.control } };
+    return { session: this.id, lease: this.lease.token, control: { ...this.control }, ...(handoff && { handoff }) };
   }
 
   checkLease(lease, principalId, generation, conversationId) {
@@ -406,10 +421,25 @@ export class TerminalSession extends EventEmitter {
     return { ...this.control };
   }
 
-  release(lease, principalId, conversationId) {
+  release(lease, principalId, conversationId, note, from) {
     this.checkLease(lease, principalId, undefined, conversationId);
+    let handoff;
+    if (note) {
+      requireValue(!this.isPrivate(), 'PRIVATE_SESSION', 'Private sessions cannot publish handoff notes.');
+      const { seenRevision: revision, lastSubmission } = this.lease;
+      requireValue(revision !== undefined, 'SCREEN_REQUIRED', 'Read the terminal under this lease before sharing progress.');
+      // A silent submission can leave the revision unchanged. Do not label
+      // that note current until a subsequent screen change was observed.
+      // The pre-write parser checkpoint may complete after the native write.
+      // A pending checkpoint cannot prove that subsequent bytes were seen.
+      const lastInput = lastSubmission?.state === 'queued' ? 'unknown' : lastSubmission?.state;
+      const unseen = lastSubmission && (lastSubmission.revision === null || lastSubmission.revision >= revision);
+      handoff = { ...note, from, principalId, revision, at: new Date().toISOString(),
+        ...(lastInput && { lastInput }),
+        stale: lastInput === 'unknown' || lastInput === 'sent' || Boolean(unseen || this.input.writing) };
+    }
     this.decision('release', principalId, 'accepted', { conversationId });
-    this.setControl('available');
+    this.setControl('available', { handoff });
     return { ...this.control };
   }
 
@@ -451,11 +481,12 @@ export class TerminalSession extends EventEmitter {
     });
   }
 
-  observed(principalId, control, conversationId) {
+  observed(principalId, control, conversationId, revision = this.revision) {
     if (control.owner === 'agent' && control.principalId === principalId &&
         control.generation === this.control.generation && this.lease.conversationId === conversationId &&
         !this.input.writing) {
       this.lease.observed = true;
+      this.lease.seenRevision = Math.max(this.lease.seenRevision ?? 0, revision);
     }
   }
 
@@ -508,6 +539,9 @@ export class TerminalSession extends EventEmitter {
     const beforeRevision = receipt.revision;
     const result = await this.observeScreen(observe, beforeRevision, signal,
       params.preferDelta && expectRevision === beforeRevision, beforeMatches);
+    if (this.lease?.token === lease) {
+      this.observed(principalId, result.snapshot.control, params.conversationId, result.snapshot.revision);
+    }
     return { ...receipt, beforeRevision, ...result };
   }
 
@@ -678,6 +712,7 @@ export class TerminalSession extends EventEmitter {
 
   dispose() {
     this.disposed = true;
+    this.#handoff = undefined;
     this.output?.clear();
     this.emit('dispose');
     this.display.clear();

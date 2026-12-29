@@ -305,6 +305,25 @@ test('received output still in the parser cannot become a post-input match', asy
   }
 });
 
+test('a silent write with a late pre-write checkpoint cannot make a handoff fresh', async t => {
+  const { session, principal, agent, action } = fixture(t);
+  const blocked = gate();
+  session.pending = blocked.waiting;
+  session.enqueueOutput('first\r\n');
+  const result = agent({ operationId: randomUUID() });
+  await Promise.resolve();
+  session.enqueueOutput('second\r\n');
+  blocked.release();
+  const receipt = await result;
+  const screen = await session.snapshot();
+  assert.equal(receipt.revision, screen.revision);
+  session.observed(principal, screen.control, undefined, screen.revision);
+  session.release(action.lease, principal, undefined, { summary: 'Submission only' }, 'writer');
+  const next = session.acquire('next', randomUUID(), undefined, undefined, true);
+  assert.equal(next.handoff.lastInput, 'submitted');
+  assert.equal(next.handoff.stale, true);
+});
+
 test('a failed resize cannot hide a pending prompt from a guarded input', async t => {
   const { session, agent, received } = fixture(t);
   const resizing = gate();

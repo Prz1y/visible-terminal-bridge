@@ -2,6 +2,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { BridgeError, requireValue } from './errors.js';
+import { activityOf } from './activity.js';
 import { TerminalSession, validateSize } from './session.js';
 import { subscribe, unsubscribe } from './subscriptions.js';
 import { Audit } from './audit.js';
@@ -393,6 +394,8 @@ async function dispatch(context, method, params, brokerInstanceId) {
         .filter(session => status === 'all' || (status === 'active' ? active(session) : session.status === status))
         .map(session => ({ ...session.info(), ...listViews(context, session),
           createdBy: session.createdBy ?? null,
+          ...(params.activity && allowed(context, 'read') &&
+            { activity: activityOf(session, allowed(context, 'history')) }),
           ...(params.creationContext && allowed(context, 'read') && !session.isPrivate() &&
             session.creationContext && { creationContext: session.creationContext }),
           ...(params.details && { captureOutput: Boolean(session.output),
@@ -424,11 +427,15 @@ async function dispatch(context, method, params, brokerInstanceId) {
       const session = sessionFor(params.session);
       // A wait can outlive its writer. Only a read started and completed
       // under the same lease can acknowledge a handoff.
-      const reader = allowed(context, 'input') && !session.input.writing ? session.control : null;
+      const reader = allowed(context, 'lease') && !session.input.writing ? session.control : null;
       const result = await session.disclose(context, () =>
         method === 'snapshot' ? session.snapshot(params) : session.waitFor(params, context.abort.signal));
       revalidate(session);
-      if (reader) session.observed(principalId, reader, params.conversationId);
+      if (params.activity && result.revision === session.revision) {
+        result.activity = activityOf(session, allowed(context, 'history'));
+      }
+      if (reader) session.observed(principalId, reader, params.conversationId,
+        method === 'snapshot' ? result.revision : result.snapshot.revision);
       return result;
     }
     case 'acquire': {
@@ -443,15 +450,19 @@ async function dispatch(context, method, params, brokerInstanceId) {
       await session.disclose(context, () => session.pending);
       revalidate(session);
       session.requireDisclosure(context);
-      const acquired = session.acquire(agent, principalId, params.ttlMs, params.conversationId);
+      const acquired = session.acquire(agent, principalId, params.ttlMs, params.conversationId, params.includeHandoff);
       const snapshot = session.readSnapshot({ history: params.history });
-      if (!writing && allowed(context, 'input')) session.observed(principalId, session.control, params.conversationId);
+      if (params.activity || acquired.handoff) {
+        snapshot.activity = activityOf(session, allowed(context, 'history'));
+      }
+      if (!writing) session.observed(principalId, session.control, params.conversationId, snapshot.revision);
       return { ...acquired, snapshot };
     }
     case 'renew':
       return sessionFor(params.session).renew(params, principalId);
     case 'release':
-      return sessionFor(params.session).release(params.lease, principalId, params.conversationId);
+      return sessionFor(params.session).release(params.lease, principalId, params.conversationId,
+        params.handoff, context.access.displayName);
     case 'input': {
       const session = sessionFor(params.session);
       const submit = () => session.agentInput(params, context.abort.signal, principalId, () => revalidate(session));
@@ -520,6 +531,11 @@ async function dispatch(context, method, params, brokerInstanceId) {
     case 'stop':
       requireValue(!busy(),
         'SESSIONS_RUNNING', 'Close active terminal sessions explicitly before stopping the bridge.');
+      // A viewer may have opened on an exited session since upgrade preflight.
+      if (params.idleViews) {
+        requireValue(![...sessions.values()].some(s => listViews(context, s).views.some(v =>
+          v.state === 'attached' || v.state === 'opening')), 'SESSIONS_RUNNING', 'Detach viewers before upgrading.');
+      }
       stopping = true;
       return { stopping: true };
     default:

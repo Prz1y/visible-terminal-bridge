@@ -33,7 +33,21 @@ function owner({ control }) {
   return control.owner === 'agent' ? control.agent : control.owner === 'human' ? 'Human' : 'Available';
 }
 
-export function layout({ items, index, frame, details, footer, message, query, guided,
+function controlHint(row, interactive) {
+  if (row.status === 'lost') return 'Connection lost. Check the remote task before retrying.';
+  if (row.status === 'exited') return 'Exited. The last screen is available for review.';
+  if (row.private) return row.control.disconnected && interactive
+    ? 'Private offline. Authorized operator: Enter to recover, then clear private mode.'
+    : 'Private input. Wait for the operator to finish.';
+  if (!interactive) return 'Read only. Watching does not change control.';
+  if (row.control.owner === 'human') return row.control.disconnected
+    ? 'Human offline. Enter, Ctrl+] t to take over, Ctrl+] g to hand back.'
+    : 'A person has control. V to watch without taking over.';
+  if (row.control.owner === 'agent') return 'V to watch. Enter, then Ctrl+] t to take over.';
+  return 'V to watch. Enter, Ctrl+] t to take over, Ctrl+] g to hand back.';
+}
+
+export function layout({ items, index, frame, details, footer, message, query, guided, interactive = false,
   width = defaultOutput.columns || 80, height = defaultOutput.rows || 24 }) {
   width = Math.max(1, width);
   height = Math.max(1, height);
@@ -78,6 +92,19 @@ export function layout({ items, index, frame, details, footer, message, query, g
         (row.captureOutput === undefined ? '' : '  |  Capture ' + (row.captureOutput ? 'on' : 'off')));
     if (!row.private && row.creationContext?.target) infoLines.push('Target declared at creation  ' + row.creationContext.target);
     if (!row.private && row.creationContext?.remoteTask) infoLines.push('Task declared at creation  ' + row.creationContext.remoteTask);
+    infoLines.push(controlHint(row, interactive));
+    if (!row.private && row.activity) {
+      const { revision, lastOutputAt, pendingBytes, paused, progress, retained } = row.activity;
+      if (progress) {
+        const value = progress.source === 'fio' ? 'fio ' + progress.percent + '%' : progress.current + '/' + progress.total;
+        infoLines.push('Visible progress  ' + value + '  |  revision ' + revision);
+      }
+      if (lastOutputAt) infoLines.push('Last output  ' + localTime(lastOutputAt) +
+        (pendingBytes ? '  |  ' + pendingBytes + ' bytes queued' : '') + (paused ? '  |  paused' : ''));
+      if (retained) infoLines.push('Log  ' + (retained.end - retained.first) + ' bytes retained' +
+        (retained.gap ? '  |  earlier output unavailable' : ''));
+      if (row.recoveryMs) infoLines.push('Recovery window  ' + Math.round(row.recoveryMs / 1000) + ' s');
+    }
   }
   rows.push(muted + field('', Math.min(2, width)) + table('Session', 'Created by', 'Created at ', 'Control', 'Status'));
   // Give the selected row and all detail fields priority. More list rows
@@ -156,7 +183,7 @@ export async function browse(client, state, {
   const eligibleGuide = row => canGuide && row?.status === 'running' && !row.private;
   const listParams = { details: true, ...(capabilities.includes('list.creationContext') && { creationContext: true }) };
   const footer = ['Up/Down', can('attach') && (can('human-input') ? 'Enter Attach   V Watch' : 'Enter Watch'),
-    manage && can('create') && 'N New', canOpen && 'O Open', 'D Details', '/ Find',
+    manage && can('create') && 'N New   C Capture', canOpen && 'O Open', 'D Details', '/ Find',
     manage && can('close') && 'K Kill', canForget && 'F Forget', 'Q Quit'].filter(Boolean).join('   ');
   let all = [], items = [], index = 0, previous = [];
   let frame, subscription, pending, prompt, refreshTimer, paintTimer, previewTask, guided;
@@ -194,6 +221,7 @@ export async function browse(client, state, {
     const hint = prompt ? prompt.label + prompt.text : message || previewFailure(current());
     const rows = layout({
       items, index, frame, details, footer, message: hint, query: state.query, guided: guideLabel(current()),
+      interactive: can('attach') && can('human-input'),
       width: output.columns, height: output.rows,
     });
     let out = '';
@@ -397,7 +425,8 @@ export async function browse(client, state, {
     const version = ++refreshVersion;
     const metadata = metadataVersion;
     try {
-      const next = await client.request('list', listParams);
+      const activity = details && can('read') && capabilities.includes('session.activity');
+      const next = await client.request('list', activity ? { ...listParams, activity: true } : listParams);
       if (stopped || version !== refreshVersion || metadata !== metadataVersion) return;
       all = next;
       const liveIds = new Set(all.map(item => item.id));
@@ -505,8 +534,8 @@ export async function browse(client, state, {
           const eligible = mode === 'close' ? row?.status === 'running' : canForgetSession(row);
           if (text === 'yes' && row?.id === id && eligible) return action(mode, { session: id });
           message = 'Cancelled';
-        } else if (mode === 'new') {
-          return action('create', { name: text.trim() || undefined, cwd: client.sshHost ? undefined : process.cwd(),
+        } else if (mode === 'new' || mode === 'capture') {
+          return action('create', { name: text.trim() || undefined, ...(mode === 'capture' && { captureOutput: true }), cwd: client.sshHost ? undefined : process.cwd(),
             operationId: randomUUID() });
         } else {
           state.query = text;
@@ -524,9 +553,14 @@ export async function browse(client, state, {
       return filter();
     } else if (key === '/') prompt = { mode: 'search', label: 'Find: ', text: '' };
     else if (key.toLowerCase() === 'q') return finish();
-    else if (key.toLowerCase() === 'd') details = !details;
+    else if (key.toLowerCase() === 'd') {
+      details = !details;
+      if (details && capabilities.includes('session.activity')) void refresh();
+    }
     else if (key.toLowerCase() === 'n' && manage && can('create')) {
       prompt = { mode: 'new', label: 'New shell name (Enter for default): ', text: '' };
+    } else if (key.toLowerCase() === 'c' && manage && can('create')) {
+      prompt = { mode: 'capture', label: 'New with output capture (16 MiB ring). Name: ', text: '' };
     } else if (row && can('attach') && ['\r', '\n', 'v', 'V'].includes(key)) {
       return finish({ session: row.id, readOnly: !can('human-input') || key.toLowerCase() === 'v' });
     } else if (row?.status === 'running' && key.toLowerCase() === 'o' && canOpen) {
@@ -717,7 +751,7 @@ export async function runTui({
 async function main() {
   if (process.argv[2] === '--help') {
     console.log('vtbtui   Browse the current VTB runtime. Set VTB_RUNTIME_DIR for a custom broker.\n' +
-      'Up/Down select, Enter attach, V watch, D details (G toggles local guided prompts), F confirm forget exited/lost,\n' +
+      'N new, C new with output capture, Enter attach, V watch, D details, G toggle local guided prompts, F forget,\n' +
       'Ctrl+] d return, Q quit without closing sessions.');
     return;
   }
